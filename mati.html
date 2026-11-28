@@ -264,14 +264,15 @@ thead th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppe
       <h2>Conectá tu planilla 📊</h2>
       <p id="setupmsg">Elegí cómo querés que el tablero lea tus datos:</p>
 
-      <p style="margin-top:16px"><b>🟢 Opción A · En vivo (recomendada)</b><br>
-      En tu planilla, botón <b>Compartir</b> (arriba a la derecha) → en <b>Acceso general</b> cambiá a <b>Cualquiera con el enlace → Lector</b> → <b>Listo</b>. Después tocá:</p>
-      <button class="go" id="retry">↻ Reintentar en vivo</button>
-      <p class="mini">Esto permite que el navegador lea la planilla solo. Queda visible para cualquiera que tenga el link exacto (no aparece en búsquedas de Google).</p>
+      <p style="margin-top:16px"><b>🔒 Opción A · En vivo y privada (recomendada)</b><br>
+      Poné la misma clave que usás para cargar gastos. Se guarda solo en este navegador.</p>
+      <input type="password" id="tokin" placeholder="Tu clave" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px 12px;margin:6px 0 10px;border-radius:10px;border:1px solid var(--border);background:transparent;color:inherit;font:inherit">
+      <button class="go" id="retry">↻ Conectar</button>
+      <p class="mini">El tablero lee tus planillas a través de tu script de Google con esta clave, así que las planillas pueden quedar privadas (sin compartir con nadie).</p>
 
       <hr style="border:none;border-top:1px solid var(--border);margin:20px 0">
 
-      <p><b>🔒 Opción B · Privada, sin publicar nada</b><br>
+      <p><b>📄 Opción B · Desde un archivo</b><br>
       En tu planilla, con la hoja <b>Movimientos</b> abierta: <b>Archivo → Descargar → Valores separados por comas (.csv)</b>. Después cargá ese archivo acá (no queda en vivo: lo volvés a cargar cuando quieras actualizar):</p>
       <input type="file" id="filein" accept=".csv,text/csv" style="margin-top:6px">
 
@@ -286,7 +287,7 @@ thead th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppe
   <!-- APP -->
   <div id="app" class="hide">
 
-    <div id="demoBanner" class="banner hide">🧪 Estás viendo <b>datos de demostración</b>. Publicá tu hoja para ver tus números reales.</div>
+    <div id="demoBanner" class="banner hide">🧪 Estás viendo <b>datos de demostración</b>. Conectá tu clave para ver tus números reales.</div>
 
     <!-- HERO: lo libre del mes -->
     <div class="sec" id="secMes" style="margin-top:22px">
@@ -462,7 +463,7 @@ thead th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppe
 
 // 1) URL del CSV publicado de la hoja "Movimientos".
 //    (dejala vacía y el tablero te pide pegarla la primera vez)
-const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRI7icG-5ZzMLQI6LBkh4XdFdFGg5E4Mxocx5_iW5F9Mmy4qcekerOhtAiTqfvFZvvD_ORYXHAi7QQo/pub?gid=56772981&single=true&output=csv";
+const CSV_URL = "";   // ya no se usa: la planilla no se publica
 
 // 2) Ingreso neto por mes (ARS). Actualizá si cambia tu sueldo.
 const CONFIG = {
@@ -1410,23 +1411,34 @@ function fillPeriodo(){
   sel.value=STATE.sel;
 }
 
-/* ---------- load (gviz + JSONP, sin CORS) ---------- */
+const TOK_KEYS=['cg_mati_tok','cg_tok'];   // misma clave que cargar.html?u=mati
+/* ---------- lectura PRIVADA: vía tu Apps Script con tu clave (las planillas no se comparten) ---------- */
+const API_URL='https://script.google.com/macros/s/AKfycbyn5rJjUSzyOmjEuuUdepF0fIh9qNSG0TPPbVWyninN6SsrHNlJGdPlvEwWlJdqYGlKGw/exec';
+function getTok(){ for(const k of TOK_KEYS){ try{ const v=JSON.parse(localStorage.getItem(k)); if(v) return v; }catch(e){} } return ''; }
+function setTok(t){ try{ localStorage.setItem(TOK_KEYS[0], JSON.stringify(t)); }catch(e){} }
+// link de configuración: ...html#k=CLAVE (se guarda y se borra de la barra)
+(()=>{ const m=location.hash.match(/[#&]k=([^&]+)/); if(m){ setTok(decodeURIComponent(m[1])); history.replaceState(null,'',location.pathname+location.search); } })();
+// junta todos los pedidos del mismo momento en UNA llamada al script
+let _gq=null;
 function loadGviz(sheet, fileId, extra){
-  sheet = sheet || SHEET_NAME;
-  fileId = fileId || FILE_ID;
-  extra = extra || '';
+  sheet = sheet || SHEET_NAME; fileId = fileId || FILE_ID;
+  const h=/headers=(\d+)/.exec(extra||'');
   return new Promise((resolve,reject)=>{
-    const cb='__gviz_'+Math.floor(performance.now())+'_'+(loadGviz._n=(loadGviz._n||0)+1);
-    const url=`https://docs.google.com/spreadsheets/d/${fileId}/gviz/tq`+
-              `?tqx=out:json;responseHandler:${cb}&sheet=${encodeURIComponent(sheet)}${extra}&nc=`+Math.floor(performance.now());
-    const s=document.createElement('script');
-    let done=false;
-    const cleanup=()=>{ try{delete window[cb]}catch(e){window[cb]=undefined} s.remove(); };
-    const to=setTimeout(()=>{ if(!done){ done=true; cleanup(); reject(new Error('timeout')); } }, 20000);
-    window[cb]=(resp)=>{ if(done)return; done=true; clearTimeout(to); cleanup(); resolve(resp); };
-    s.onerror=()=>{ if(done)return; done=true; clearTimeout(to); cleanup(); reject(new Error('script-error')); };
-    s.src=url; document.head.appendChild(s);
+    if(!_gq){ _gq=[]; setTimeout(_flushGviz,0); }
+    _gq.push({f:fileId, s:sheet, h:h?+h[1]:null, resolve, reject});
   });
+}
+async function _flushGviz(){
+  const q=_gq; _gq=null;
+  try{
+    const tok=getTok(); if(!tok) throw new Error('sin-clave');
+    const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),30000);
+    const r=await fetch(API_URL,{method:'POST', body:JSON.stringify({action:'leer', token:tok, q:q.map(({f,s,h})=>({f,s,h}))}), signal:ctl.signal});
+    clearTimeout(to);
+    const j=await r.json();
+    if(!j.ok) throw new Error(/clave/i.test(j.error||'')?'sin-clave':(j.error||'error'));
+    q.forEach((x,i)=>x.resolve(j.res[i]));
+  }catch(e){ const err=e.name==='AbortError'?new Error('timeout'):e; q.forEach(x=>x.reject(err)); }
 }
 async function loadData(){
   if(STATE.demo){ STATE.ingresosLive={}; STATE.cuotasLive=null; STATE.baldesLive=null; applyRows(buildRows(DEMO_CSV),{demo:true}); return; }
@@ -1494,8 +1506,10 @@ function applyRows(rows,opt={}){
 }
 function explainErr(e){
   const m=(e&&e.message)||'error';
+  if(/sin-clave/i.test(m)) return 'Poné tu clave (la misma de "Cargar gasto") y tocá "Conectar".';
+  if(/permiso/i.test(m)) return 'Esa clave no es la tuya: poné tu clave (la misma de "Cargar gasto") y tocá "Conectar".';
   if(/script-error|timeout|failed to fetch|networkerror|load failed|cors/i.test(m))
-    return 'No pude leer tu planilla. Revisá que esté compartida como "Cualquiera con el enlace → Lector" y que tengas internet. Después tocá "Reintentar en vivo". Si preferís, usá la Opción B (cargar CSV).';
+    return 'No pude conectar con tu planilla. Revisá que tengas internet y tocá "Conectar" de nuevo. Si preferís, usá la Opción B (cargar CSV).';
   return m;
 }
 function loadFile(file){
@@ -1519,7 +1533,7 @@ function init(){
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{ if(THEME_MEM==='auto'&&STATE.model) render(); });
   $('#periodo').addEventListener('change',e=>{ STATE.sel=e.target.value; render(); });
   $('#refresh').addEventListener('click',()=>{ STATE.demo=false; STATE.manual=false; loadData(); });
-  $('#retry').addEventListener('click',()=>{ $('#setuperr').textContent=''; STATE.demo=false; STATE.manual=false; loadData(); });
+  $('#retry').addEventListener('click',()=>{ const t=$('#tokin').value.trim(); if(t) setTok(t); $('#setuperr').textContent=''; STATE.demo=false; STATE.manual=false; loadData(); });
   $('#filein').addEventListener('change',e=>{ const f=e.target.files&&e.target.files[0]; if(f) loadFile(f); });
   $('#demoBtn').addEventListener('click',()=>{ STATE.demo=true; loadData(); });
 
@@ -1614,13 +1628,7 @@ document.addEventListener('DOMContentLoaded',init);
   function siPct(v){return (Math.abs(v)<=1) ? v*100 : v;}   // 0,017 → 1,7 · "1,7%" → 1,7
 
   function siLoadGviz(sheet,cb,err){
-    var cbName="siCB_"+Math.random().toString(36).slice(2);
-    window[cbName]=function(resp){try{cb(resp);}finally{delete window[cbName];}};
-    var s=document.createElement("script");
-    s.src="https://docs.google.com/spreadsheets/d/"+SUELDOS_FILE_ID+
-      "/gviz/tq?tqx=out:json;responseHandler:"+cbName+"&sheet="+encodeURIComponent(sheet);
-    s.onerror=function(){delete window[cbName];err&&err();};
-    document.head.appendChild(s);
+    loadGviz(sheet,SUELDOS_FILE_ID).then(function(resp){ if(resp&&resp.status!=="error") cb(resp); else err&&err(); },function(){err&&err();});
   }
 
   // Parsea la tabla de sueldos: col Mes(1), Año(2), Bruto(3), Neto(5)

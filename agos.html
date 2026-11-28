@@ -256,7 +256,7 @@ table.ten td{padding:7px 4px;border-bottom:1px solid var(--line)}
   </section>
 
   <div id="loading" class="center">Cargando tus números…</div>
-  <div id="error" class="center hide"><div id="errMsg"></div><button id="retry">Reintentar</button></div>
+  <div id="error" class="center hide"><div id="errMsg"></div><div id="tokBox" class="hide"><input type="password" id="tokin" placeholder="Tu clave" autocomplete="off" style="display:block;width:100%;max-width:280px;margin:12px auto 0;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit"></div><button id="retry">Reintentar</button></div>
 
   <main id="app" class="hide">
     <div id="avisos"></div>
@@ -384,19 +384,36 @@ function esHabil(d){ const w=d.getDay(); if(w===0||w===6) return false;
 function nHabil(y,m,n){ const d=new Date(y,m,1); let c=0; while(true){ if(esHabil(d)&&++c===n) return new Date(d); d.setDate(d.getDate()+1); } }
 const diasEntre = (a,b) => Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate()) - new Date(a.getFullYear(),a.getMonth(),a.getDate()))/864e5);
 
-/* ============ lectura (gviz + JSONP) ============ */
-function loadGviz(sheet, fileId){
-  fileId=fileId||FILE_ID;
+/* ============ lectura ============ */
+const SHEET_NAME=SHEETS.mov;
+const TOK_KEYS=['cg_agos_tok','cg_tok'];   // misma clave que cargar.html?u=agos
+/* ---------- lectura PRIVADA: vía tu Apps Script con tu clave (las planillas no se comparten) ---------- */
+const API_URL='https://script.google.com/macros/s/AKfycbyn5rJjUSzyOmjEuuUdepF0fIh9qNSG0TPPbVWyninN6SsrHNlJGdPlvEwWlJdqYGlKGw/exec';
+function getTok(){ for(const k of TOK_KEYS){ try{ const v=JSON.parse(localStorage.getItem(k)); if(v) return v; }catch(e){} } return ''; }
+function setTok(t){ try{ localStorage.setItem(TOK_KEYS[0], JSON.stringify(t)); }catch(e){} }
+// link de configuración: ...html#k=CLAVE (se guarda y se borra de la barra)
+(()=>{ const m=location.hash.match(/[#&]k=([^&]+)/); if(m){ setTok(decodeURIComponent(m[1])); history.replaceState(null,'',location.pathname+location.search); } })();
+// junta todos los pedidos del mismo momento en UNA llamada al script
+let _gq=null;
+function loadGviz(sheet, fileId, extra){
+  sheet = sheet || SHEET_NAME; fileId = fileId || FILE_ID;
+  const h=/headers=(\d+)/.exec(extra||'');
   return new Promise((resolve,reject)=>{
-    const cb="__gv_"+Date.now()+"_"+(loadGviz.n=(loadGviz.n||0)+1);
-    const s=document.createElement("script"); let done=false;
-    const clean=()=>{ try{delete window[cb]}catch(e){window[cb]=undefined} s.remove(); };
-    const to=setTimeout(()=>{ if(!done){done=true;clean();reject(new Error("timeout"));} },20000);
-    window[cb]=r=>{ if(done)return; done=true; clearTimeout(to); clean(); resolve(r); };
-    s.onerror=()=>{ if(done)return; done=true; clearTimeout(to); clean(); reject(new Error("script-error")); };
-    s.src=`https://docs.google.com/spreadsheets/d/${fileId}/gviz/tq?tqx=out:json;responseHandler:${cb}&sheet=${encodeURIComponent(sheet)}&nc=${Date.now()}`;
-    document.head.appendChild(s);
+    if(!_gq){ _gq=[]; setTimeout(_flushGviz,0); }
+    _gq.push({f:fileId, s:sheet, h:h?+h[1]:null, resolve, reject});
   });
+}
+async function _flushGviz(){
+  const q=_gq; _gq=null;
+  try{
+    const tok=getTok(); if(!tok) throw new Error('sin-clave');
+    const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),30000);
+    const r=await fetch(API_URL,{method:'POST', body:JSON.stringify({action:'leer', token:tok, q:q.map(({f,s,h})=>({f,s,h}))}), signal:ctl.signal});
+    clearTimeout(to);
+    const j=await r.json();
+    if(!j.ok) throw new Error(/clave/i.test(j.error||'')?'sin-clave':(j.error||'error'));
+    q.forEach((x,i)=>x.resolve(j.res[i]));
+  }catch(e){ const err=e.name==='AbortError'?new Error('timeout'):e; q.forEach(x=>x.reject(err)); }
 }
 function gvizMatrix(resp){
   const t=resp&&resp.table; if(!t) return [];
@@ -754,7 +771,7 @@ async function loadData(){
   try{
     const [mov,ing,cuo,fon,inv]=await Promise.allSettled([loadGviz(SHEETS.mov),loadGviz(SHEETS.ing),loadGviz(SHEETS.cuo),loadGviz("Fondos",FIN_GEN_ID),loadGviz("Inversiones",FIN_GEN_ID)]);
     if(mov.status!=="fulfilled") throw mov.reason||new Error("sin conexión");
-    if(mov.value&&mov.value.status==="error") throw new Error("La planilla no está compartida como 'Cualquiera con el enlace → Lector'.");
+    if(mov.value&&mov.value.status==="error") throw new Error("sin-clave");
     const ok=r=>r.status==="fulfilled"&&r.value&&r.value.status!=="error";
     ST.rows=buildRows(gvizMatrix(mov.value));
     if(!ST.rows.length) throw new Error("La planilla respondió pero no encontré gastos.");
@@ -768,7 +785,9 @@ async function loadData(){
     setDot("ok","Actualizado a las "+new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false}));
   }catch(e){
     if($("#app").classList.contains("hide")){ $("#loading").classList.add("hide"); $("#error").classList.remove("hide");
-      $("#errMsg").textContent = /script|timeout/i.test(e.message)?"No pude leer la planilla. Revisá tu conexión a internet.":e.message; }
+      const clave=/sin-clave|permiso/i.test(e.message);
+      $("#tokBox").classList.toggle("hide",!clave);
+      $("#errMsg").textContent = clave?"Poné tu clave (la misma que usás para cargar gastos).":/script|timeout|fetch|load failed/i.test(e.message)?"No pude leer la planilla. Revisá tu conexión a internet.":e.message; }
     setDot("err","No pude actualizar");
   }
 }
@@ -791,7 +810,7 @@ function init(){
   document.querySelectorAll("#optTema .opt").forEach(b=>b.onclick=()=>elegir("ag_tema",b.dataset.v));
   document.querySelectorAll("#optFuente .opt").forEach(b=>b.onclick=()=>elegir("ag_fuente",b.dataset.v));
   $("#periodo").onchange=e=>{ ST.sel=e.target.value; ST.showAll=false; render(); };
-  $("#refresh").onclick=loadData; $("#retry").onclick=loadData;
+  $("#refresh").onclick=loadData; $("#retry").onclick=()=>{ const t=$("#tokin").value.trim(); if(t) setTok(t); loadData(); };
   $("#moreBtn").onclick=()=>{ ST.showAll=!ST.showAll; renderList(mes(ST.sel),ST.sel===CUR()); };
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{ if(ST.rows.length) render(); });
   document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&ST.rows.length) loadData(); });
