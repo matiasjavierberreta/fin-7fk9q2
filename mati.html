@@ -233,6 +233,18 @@ thead th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppe
 .cargar-mob{display:none;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:14px;background:var(--s3);color:#fff!important;font-weight:700;font-size:16px;text-decoration:none;margin-top:14px}
 [id^="sec"]{scroll-margin-top:70px}
 .mini{font-size:11.5px;color:var(--muted)}
+/* últimos gastos */
+.ult{list-style:none;margin:0;padding:0}
+.ult .day{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:12px 2px 4px}
+.ult .day:first-child{padding-top:0}
+.ult li.it{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--border)}
+.ult .d{display:flex;align-items:center;gap:10px;min-width:0}
+.ult .d div{min-width:0}
+.ult .d b{display:block;font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ult .d small{color:var(--muted);font-size:11.5px}
+.ult .m{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ult-more{display:block;width:100%;margin-top:10px;font:inherit;font-size:13px;font-weight:600;color:var(--ink2);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:9px;cursor:pointer}
+.ult-more:hover{border-color:var(--axis)}
 </style>
 </head>
 <body>
@@ -336,6 +348,15 @@ thead th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppe
       </div>
     </div>
 
+    <!-- ÚLTIMOS GASTOS -->
+    <div class="sec" id="secUlt">
+      <div class="sec-h"><h2>Últimos gastos</h2><span class="kick" id="ultSub"></span></div>
+      <div class="card">
+        <ul class="ult" id="ultList"></ul>
+        <button class="ult-more hide" id="ultMore"></button>
+      </div>
+    </div>
+
     <!-- ACCESOS -->
     <div class="sec">
       <div class="tiles" id="tiles">
@@ -351,7 +372,7 @@ thead th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppe
     <!-- VIEW 3: ahorro y objetivos -->
     <div class="sec" id="secAhorro">
       <div class="sec-h"><h2>Ahorro &amp; objetivos</h2><span class="kick">tasa de ahorro · metas</span></div>
-      <div class="grid g3">
+      <div class="grid g2">
         <div class="card">
           <h3>Tasa de ahorro mensual</h3>
           <p class="sub">Ahorro sobre ingreso · objetivo <span id="objTasa">20%</span></p>
@@ -361,12 +382,6 @@ thead th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppe
           <h3>Objetivos del mes</h3>
           <p class="sub">Avance de ahorro y vacaciones</p>
           <div id="objetivos"></div>
-        </div>
-        <div class="card">
-          <h3>Composición del ahorro</h3>
-          <p class="sub" id="compSub">En qué guardás la plata</p>
-          <div class="cwrap h220"><canvas id="cComp"></canvas></div>
-          <div class="legend" id="compLeg"></div>
         </div>
       </div>
     </div>
@@ -998,7 +1013,7 @@ function render(){
   renderTop(P,m);
   renderTasa(P,anio);
   renderObjetivos(P,{anio,mi,ingreso,m});
-  renderComp(P,m,anio);
+  renderUlt(P,key);
   renderCuotas(P,key);
   renderPatrimonio(P);
   renderTiles(m);
@@ -1268,24 +1283,33 @@ function renderObjetivos(P,{anio,mi,ingreso,m}){
     `<div class="obj"><div class="top"><span>Vacaciones acumuladas ${anio}</span><span class="mini">${fmt.format(vacAcc)}</span></div></div>`;
 }
 
-function renderComp(P,m,anio){
-  // composición del ahorro: categorías del balde Ahorro en el año
-  const keys=[]; for(let i=0;i<12;i++) keys.push(`${anio}-${String(i+1).padStart(2,'0')}`);
-  const comp={};
-  for(const k of keys){const mm=STATE.model.byKey[k]; if(!mm)continue;
-    for(const [c,v] of Object.entries(mm.cats)){ if(mm.catBalde[c]==='Ahorro') comp[c]=(comp[c]||0)+v; }}
-  const ent=Object.entries(comp).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,8);
-  $('#compSub').textContent=`En qué guardás la plata · ${anio}`;
-  if(!ent.length){
-    $('#cComp').getContext('2d').clearRect(0,0,9999,9999);
-    $('#compLeg').innerHTML='<span class="mini">Sin movimientos de ahorro cargados este año.</span>'; return; }
-  const tot=ent.reduce((a,e)=>a+e[1],0)||1;
-  const o=baseOpts(P); o.cutout='62%';
-  o.plugins.tooltip.callbacks.label=(c)=>`${c.label}: ${fmt.format(c.parsed)} (${pct(c.parsed/tot)})`;
-  STATE.charts.comp=new Chart($('#cComp'),{type:'doughnut',
-    data:{labels:ent.map(e=>e[0]),datasets:[{data:ent.map(e=>e[1]),backgroundColor:ent.map((_,i)=>P.s[i%8]),borderColor:P.surface,borderWidth:2,hoverOffset:6}]},
-    options:o});
-  legendInto($('#compLeg'),ent.map((e,i)=>({l:`${e[0]} · ${pct(e[1]/tot)}`,c:P.s[i%8]})));
+/* ---------- últimos gastos cargados (mes elegido) ---------- */
+// Orden: día más reciente primero; dentro del mismo día, lo último cargado en la planilla arriba.
+const DIAS_ABBR=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"];
+const escH=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderUlt(P,key){
+  const all=(STATE.rows||[]).map((r,i)=>({r,i}))
+    .filter(x=>`${x.r.anio}-${String(x.r.mi+1).padStart(2,'0')}`===key)
+    .sort((a,b)=>((b.r.dia||0)-(a.r.dia||0))||(b.i-a.i)).map(x=>x.r);
+  const anio=+key.slice(0,4), mi=parseInt(key.slice(5),10)-1;
+  $('#ultSub').textContent = all.length ? `${all.length} cargados en ${MESES[mi].toLowerCase()} ${anio}` : `nada cargado en ${MESES[mi].toLowerCase()} ${anio}`;
+  const show=STATE.ultAll?all:all.slice(0,10);
+  const hoy=new Date(); hoy.setHours(0,0,0,0);
+  let last='', h='';
+  for(const r of show){
+    let lbl='Sin fecha';
+    if(r.dia){ const f=new Date(anio,mi,r.dia); const dd=Math.round((hoy-f)/864e5);
+      lbl = dd===0?'Hoy':dd===1?'Ayer':`${DIAS_ABBR[f.getDay()]} ${String(r.dia).padStart(2,'0')}/${String(mi+1).padStart(2,'0')}`; }
+    if(lbl!==last){ h+=`<li class="day">${lbl}</li>`; last=lbl; }
+    const col=P.s[Math.max(0,BALDE_ORDER.indexOf(r.balde))];
+    const meta=[r.cat, r.balde, r.medio].filter(Boolean).map(escH).join(' · ');
+    h+=`<li class="it"><div class="d"><span class="dotb" style="background:${col}"></span><div><b>${escH(r.desc||r.cat)}</b><small>${meta}</small></div></div><span class="m">${fmt.format(r.monto)}</span></li>`;
+  }
+  $('#ultList').innerHTML = h || '<li class="mini">Todavía no cargaste gastos este mes.</li>';
+  const btn=$('#ultMore');
+  btn.classList.toggle('hide', all.length<=10);
+  btn.textContent = STATE.ultAll ? 'Ver menos' : `Ver los ${all.length} del mes`;
+  btn.onclick=()=>{ STATE.ultAll=!STATE.ultAll; renderUlt(palette(),key); };
 }
 
 function renderCuotas(P,key){
@@ -1296,10 +1320,14 @@ function renderCuotas(P,key){
   const cur=cuotas[key]||0;
   const anio=key.slice(0,4), mi=parseInt(key.slice(5))-1;
   const ing=ingresoDe(anio,mi);
+  // meses con cuota > 0 desde el mes actual en adelante (no cuenta los ya pagados)
+  const nowK=curKeyNow();
+  const futuros=Object.keys(cuotas).filter(k=>k>=nowK && cuotas[k]>0).sort();
+  const mesLbl=k=>MES_ABBR[parseInt(k.slice(5))-1].toLowerCase()+' '+k.slice(0,4);
   const kpis=[
     {lbl:'Cuota de este mes', val:fmt.format(cur), sub: ing?pct(cur/ing)+' del ingreso':''},
     {lbl:'Saldo pendiente', val:fmt.format(pendiente), sub: live?'cuotas de este mes en adelante':'de todos los planes'},
-    {lbl:'Meses con cuotas', val:String(Object.values(cuotas).filter(v=>v>0).length), sub: live?'con cuota > 0':'según plan cargado'}
+    {lbl:'Meses que faltan', val:String(futuros.length), sub: futuros.length?`contando este mes · última cuota en ${mesLbl(futuros[futuros.length-1])}`:'no quedan cuotas'}
   ];
   $('#cuotasKpis').innerHTML=kpis.map(t=>`<div class="card kpi"><span class="lbl">${t.lbl}</span><span class="val">${t.val}</span>${t.sub?`<p class="sub">${t.sub}</p>`:''}</div>`).join('');
   const ks=Object.keys(cuotas).sort();
