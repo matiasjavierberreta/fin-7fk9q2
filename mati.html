@@ -513,7 +513,7 @@ const fmtU = v => 'US$'+Math.round(v||0).toLocaleString('es-AR');
 const pct = v => (v*100).toFixed(v>=1?0:1).replace(".",",")+"%";
 const $ = s => document.querySelector(s);
 
-let STATE = { rows:[], model:null, months:[], sel:null, charts:{}, url:CSV_URL, demo:false, manual:false, ingresosLive:{}, patrimonio:null, cuotasLive:null, baldesLive:null };
+let STATE = { rows:[], model:null, months:[], sel:null, charts:{}, url:CSV_URL, demo:false, manual:false, ingresosLive:{}, repartoLive:{}, patrimonio:null, cuotasLive:null, baldesLive:null };
 // porcentajes de baldes EN VIVO desde la hoja CONFIG (fallback: CONFIG.baldes horneado)
 function BALDES(){ return STATE.baldesLive || CONFIG.baldes; }
 function reglaTxt(sep){ const b=BALDES(); return [b.Esenciales,b.Personales,b.Ahorro,b.Vacaciones].map(v=>Math.round(v*100)).join(sep); }
@@ -732,6 +732,14 @@ function ingresoDe(anio,mi){
   if(y && y[MESES[mi]]!=null) return y[MESES[mi]];
   return CONFIG.ingresoDefault;
 }
+// presupuesto de un balde: (ingreso - aguinaldo) x % + lo asignado del aguinaldo a ese balde
+// (hoja Ingresos, columnas "AGUINALDO → <balde>"). Sin reparto cargado: ingreso x % como siempre.
+function presupDe(anio,mi,b,ingreso){
+  const k=`${anio}-${String(mi+1).padStart(2,'0')}`;
+  const r=STATE.repartoLive && STATE.repartoLive[k];
+  if(!r) return ingreso*BALDES()[b];
+  return (ingreso-r.ag)*BALDES()[b] + (r[b]||0);
+}
 // "agosto 2026" o el formato de fecha de gviz "Date(2026,7,1)" -> {mi, anio}
 function parseMesAnio(s){
   s=norm(s);
@@ -757,11 +765,19 @@ function buildIngresos(matrix){
   let iTot=hdr.findIndex(c=>c.includes('TOTAL')&&c.includes('MES'));
   if(iTot<0) iTot=hdr.findIndex(c=>c.includes('TOTAL'));
   const out={};
+  // reparto manual del aguinaldo por balde (columnas "AGUINALDO → Esenciales", etc.)
+  const iAg=hdr.findIndex(c=>c==='AGUINALDO');
+  const iRep={}; for(const b of ['Esenciales','Personales','Ahorro','Vacaciones']){ iRep[b]=hdr.findIndex(c=>c.startsWith('AGUINALDO')&&c.includes(b.toUpperCase())); }
+  STATE.repartoLive={};
   for(let r=hi+1;r<raw.length;r++){
     const row=raw[r]; const pm=parseMesAnio(row[0]); if(!pm) continue;
+    const key=`${pm.anio}-${String(pm.mi+1).padStart(2,'0')}`;
     let total = iTot>=0 ? num(row[iTot]) : 0;
     if(!total){ total = num(row[1])+num(row[2])+num(row[3]); } // sueldo+aguinaldo+otros
-    if(total>0) out[`${pm.anio}-${String(pm.mi+1).padStart(2,'0')}`]=total;
+    if(total>0) out[key]=total;
+    const rep={ag: iAg>=0 ? num(row[iAg]) : 0}; let sum=0;
+    for(const b in iRep){ rep[b]= iRep[b]>=0 ? num(row[iRep[b]]) : 0; sum+=rep[b]; }
+    if(sum>0) STATE.repartoLive[key]=rep;
   }
   return out;
 }
@@ -1098,13 +1114,13 @@ function renderAlertas(P,{key,anio,mi,ingreso,m}){
   const now=new Date(); const isCur=(parseInt(anio)===now.getFullYear() && mi===now.getMonth());
   const dim=new Date(parseInt(anio),mi+1,0).getDate(); const rest=isCur? dim-now.getDate() : 0;
   for(const b of ['Esenciales','Personales']){
-    const presup=ingreso*BALDES()[b]; const g=(m&&m.baldes[b])||0; const u=presup?g/presup:0;
+    const presup=presupDe(anio,mi,b,ingreso); const g=(m&&m.baldes[b])||0; const u=presup?g/presup:0;
     if(u>1) out.push(['serious',`${b}: te pasaste ${fmt.format(g-presup)} del presupuesto.`]);
     else if(u>=0.9) out.push(['serious',`${b} va al ${pct(u)}${isCur&&rest>0?` y faltan ${rest} días`:''}. Quedan ${fmt.format(presup-g)}.`]);
   }
   const {vals,avg}=casaStats(key);
   CASA_GRUPOS.forEach((g,i)=>{ if(avg[i]>0 && vals[i]>avg[i]*1.15) out.push(['warn',`${g.k} ${pct(vals[i]/avg[i]-1)} arriba de tu promedio.`]); });
-  const ok=['Ahorro','Vacaciones'].filter(b=>ingreso && BALDES()[b]>0 && ((m&&m.baldes[b])||0)>=ingreso*BALDES()[b]);
+  const ok=['Ahorro','Vacaciones'].filter(b=>ingreso && presupDe(anio,mi,b,ingreso)>0 && ((m&&m.baldes[b])||0)>=presupDe(anio,mi,b,ingreso));
   if(ok.length===2) out.push(['good','Ahorro y vacaciones ya cumplidos este mes.']);
   else if(ok.length===1) out.push(['good',`${ok[0]} ya cumplido este mes.`]);
   if(m && m.cuotasMes>0 && out.length<4) out.push(['info',`Cuotas del mes: ${fmt.format(m.cuotasMes)} (dentro de Personales).`]);
@@ -1114,7 +1130,7 @@ function renderRitmo(P,{anio,mi,ingreso,m}){
   const dim=new Date(parseInt(anio),mi+1,0).getDate();
   const now=new Date(); const isCur=(parseInt(anio)===now.getFullYear() && mi===now.getMonth());
   const hoy=isCur? now.getDate() : dim;
-  const presup=ingreso*(BALDES().Esenciales+BALDES().Personales);
+  const presup=presupDe(anio,mi,'Esenciales',ingreso)+presupDe(anio,mi,'Personales',ingreso);
   const dias=(m&&m.dias)||{};
   const cuotas=(m&&m.cuotasMes)||0;
   const labels=[], real=[], ideal=[];
@@ -1179,8 +1195,8 @@ function renderBullets(P,{anio,mi,ingreso,m}){
   let html='';
   for(const b of BALDE_ORDER){
     const gasto=(m&&m.baldes[b])||0;
-    const presup=ingreso*BALDES()[b];
-    if(BALDES()[b]===0){   // balde sin presupuesto mensual (Vacaciones: se paga con Ahorro > Vacaciones)
+    const presup=presupDe(anio,mi,b,ingreso);
+    if(presup===0){   // balde sin presupuesto mensual (Vacaciones: se paga con Ahorro > Vacaciones)
       html+=`<div class="bullet">
       <div class="top">
         <span class="name"><span class="dotb" style="background:${colors[b]}"></span>${b} <span class="mini">· sin presupuesto mensual</span></span>
@@ -1266,7 +1282,7 @@ function renderTasa(P,anio){
 }
 
 function renderObjetivos(P,{anio,mi,ingreso,m}){
-  const ahorro=(m&&m.baldes.Ahorro)||0, ahorroObj=ingreso*BALDES().Ahorro;
+  const ahorro=(m&&m.baldes.Ahorro)||0, ahorroObj=presupDe(anio,mi,'Ahorro',ingreso);
   // lo que se junta para vacaciones = categoría Ahorro > Vacaciones (el balde Vacaciones es para gastar en el viaje)
   const vacDe=mm=>(mm&&mm.catBalde&&mm.catBalde.Vacaciones==='Ahorro')?(mm.cats.Vacaciones||0):0;
   const vac=vacDe(m);
@@ -1469,7 +1485,7 @@ async function _flushGviz(){
   }catch(e){ const err=e.name==='AbortError'?new Error('timeout'):e; q.forEach(x=>x.reject(err)); }
 }
 async function loadData(){
-  if(STATE.demo){ STATE.ingresosLive={}; STATE.cuotasLive=null; STATE.baldesLive=null; applyRows(buildRows(DEMO_CSV),{demo:true}); return; }
+  if(STATE.demo){ STATE.ingresosLive={}; STATE.repartoLive={}; STATE.cuotasLive=null; STATE.baldesLive=null; applyRows(buildRows(DEMO_CSV),{demo:true}); return; }
   setDot('load','cargando…');
   try{
     // Movimientos + Ingresos + Cuotas (planilla de presupuesto) + Fondos + Inversiones ("Finanzas General"), en paralelo
@@ -1488,7 +1504,7 @@ async function loadData(){
     const rows=buildRowsFromMatrix(gvizMatrix(resp));
     if(!rows.length) throw new Error('La planilla respondió pero no encontré movimientos.');
     // ingresos en vivo (si la hoja Ingresos se pudo leer)
-    STATE.ingresosLive={};
+    STATE.ingresosLive={}; STATE.repartoLive={};
     if(ingR.status==='fulfilled' && ingR.value && ingR.value.status!=='error'){
       try{ STATE.ingresosLive = buildIngresos(gvizMatrix(ingR.value)); }catch(e){ STATE.ingresosLive={}; }
     }
@@ -1544,7 +1560,7 @@ function loadFile(file){
   const r=new FileReader();
   r.onload=()=>{ const rows=buildRows(String(r.result));
     if(!rows.length){ $('#setuperr').textContent='⚠️ Ese archivo no tiene movimientos con el formato esperado (columna FECHA…). ¿Descargaste la hoja Movimientos como CSV?'; return; }
-    STATE.ingresosLive={}; STATE.cuotasLive=null; STATE.baldesLive=null; applyRows(rows,{manual:true}); };
+    STATE.ingresosLive={}; STATE.repartoLive={}; STATE.cuotasLive=null; STATE.baldesLive=null; applyRows(rows,{manual:true}); };
   r.onerror=()=>{ $('#setuperr').textContent='⚠️ No pude leer el archivo.'; };
   r.readAsText(file,'utf-8');
 }
