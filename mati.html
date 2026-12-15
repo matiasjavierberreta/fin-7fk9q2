@@ -525,7 +525,7 @@ const SHEET_NAME = "Movimientos";
 const SHEET_CUOTAS = "Cuotas";   // hoja con el plan de cuotas (se lee EN VIVO; ver buildCuotas)
 const SHEET_CONFIG = "CONFIG";   // hoja de configuración: porcentajes de baldes (se lee EN VIVO; ver buildConfigBaldes)
 // Segunda planilla "Finanzas General" (fondos e inversiones del hogar, igual para los dos)
-const FIN_GEN_ID = "1DZNDcfxYpqcRn3T-ags85iC-fMJuUx6y-k4NJTg1trs";
+const FIN_GEN_ID = "1A6EG4Kf_XZognTAPzGH9avA1MJCfcw2VhuTRu2dfz6E"; // desde dic 2026 Fondos, Inversiones y Gastos Fijos están en la planilla de presupuesto
 const EMERG_OBJ = { Mati:3774, Agos:3400 }; // FALLBACK del objetivo fondo de emergencia en USD (tabla Gastos Fijos)
 const SHEET_GASTOS_FIJOS = "Gastos Fijos"; // hoja de Finanzas General con "USD Objetivo" por persona
 const EMERG_LIVE = ["Mati"];               // personas cuyo objetivo se lee EN VIVO (Agos queda horneado: es estimativo)
@@ -1661,9 +1661,9 @@ document.addEventListener('DOMContentLoaded',init);
    Archivo distinto al presupuesto; requiere compartir "Cualquiera con enlace → Lector"
    ============================================================ */
 (function(){
-  var SUELDOS_FILE_ID = "1jrKogTCrr1Rc-q2oZxk_0RgH1VgbMMCHm3r9zeBP5fY";
-  var SI_SHEET = "Hoja 1";            // tab de sueldos
-  var SI_SHEET_INFL = "Hoja 2";       // tab Año | Mes | Inflación (mismo archivo) — EN VIVO
+  var SUELDOS_FILE_ID = "1A6EG4Kf_XZognTAPzGH9avA1MJCfcw2VhuTRu2dfz6E"; // desde dic 2026 Sueldos e Inflación están en la planilla de presupuesto
+  var SI_SHEET = "Sueldos";            // tab de sueldos
+  var SI_SHEET_INFL = "Inflación";       // tab Año | Mes | Inflación (mismo archivo) — EN VIVO
   var SI_MES_BASE = "feb-25";
   var SI_ULT_REAL_FB = "jul-26";      // fallback: último mes con IPC real si no se lee la hoja
   var SI_INFL_PROY_FB = 1.7;          // fallback % mensual REM para los meses sin dato cargado.
