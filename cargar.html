@@ -70,6 +70,22 @@ details[open] summary::before{content:"－ "}
 .quick::-webkit-scrollbar{display:none}
 .quick .chip{white-space:nowrap;flex:none}
 h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
+/* edición */
+.saverow{display:flex;gap:8px;max-width:520px;margin:0 auto}
+.save .saverow button{margin:0;flex:1}
+.save .saverow #borrar{flex:0 0 32%;background:var(--bad)}
+.list li.ed{cursor:pointer}
+.list li.ed:active{opacity:.6}
+.list li.fin{opacity:.5}
+.list .pen{color:var(--ink2);font-weight:400;margin-left:4px}
+.editbar{border-color:var(--acc)}
+.editbar .sw{gap:10px}
+.lnk{background:none;border:0;color:var(--acc);font-weight:700;font-size:14px;padding:4px 0}
+.dup{border-color:var(--warn)}
+.dup p{margin:0;font-size:14px}
+.btns{display:flex;gap:8px;margin-top:10px}
+.btns button{flex:1;border:0;border-radius:10px;padding:11px;font-size:15px;font-weight:700;background:var(--chip);color:var(--ink)}
+.btns button.pri{background:var(--acc);color:var(--acc-ink)}
 </style>
 </head>
 <body>
@@ -87,6 +103,16 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
   <main id="app" class="hide">
     <h1><span id="mes">Cargando…</span><span><a id="dashLink" href="mati.html" aria-label="Ver tablero">📊</a><button id="cfgBtn" aria-label="Configuración">⚙︎</button></span></h1>
     <div class="pend" id="pend"></div>
+
+    <section class="card editbar hide" id="editBar">
+      <div class="sw"><span id="editTxt" style="font-weight:600">Editando</span><button class="lnk" id="editCancel">Cancelar</button></div>
+      <label class="sw mt hide" id="otroBox" style="font-weight:500"><span>Cambiarlo también en la planilla de <span id="otroNom2">Agos</span></span> <input type="checkbox" id="otroChk" checked></label>
+    </section>
+
+    <section class="card dup hide" id="dupBox">
+      <p id="dupTxt"></p>
+      <div class="btns"><button id="dupNo">No cargar</button><button class="pri" id="dupSi">Cargar igual</button></div>
+    </section>
 
     <section class="card" id="resumen"><div class="res" id="res"></div></section>
 
@@ -107,7 +133,7 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
       <div class="chips mt" id="sugs"></div>
     </section>
 
-    <section class="card">
+    <section class="card" id="medioCard">
       <p class="lbl">Medio de pago</p>
       <div class="chips" id="medios"></div>
       <p class="lbl mt">Quién pagó</p>
@@ -117,23 +143,23 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
     </section>
 
     <section class="card">
-      <label class="sw">En cuotas <input type="checkbox" id="enCuotas"></label>
+      <label class="sw" id="cuotaSw">En cuotas <input type="checkbox" id="enCuotas"></label>
       <div id="cuotasBox" class="hide mt">
         <div class="row">
           <div><p class="lbl">Cuotas</p><input id="cant" class="txt" inputmode="numeric" value="3"></div>
           <div><p class="lbl">Primera cuota vence</p><input id="mesIni" class="txt" type="month"></div>
         </div>
-        <label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:10px">
+        <label class="hint" id="porCuotaLbl" style="display:flex;gap:8px;align-items:center;margin-top:10px">
           <input type="checkbox" id="esPorCuota"> El monto que puse es por cuota (no el total)
         </label>
-        <p class="hint">Va a la hoja Cuotas y se proyecta solo a cada mes de vencimiento.</p>
+        <p class="hint" id="cuotaInfo">Va a la hoja Cuotas y se proyecta solo a cada mes de vencimiento.</p>
       </div>
     </section>
 
     <section class="card">
       <details>
         <summary>Más opciones</summary>
-        <div class="row mt">
+        <div class="row mt" id="fechaRow">
           <div><p class="lbl">Fecha</p><input id="fecha" class="txt" type="date"></div>
           <div><p class="lbl">Tipo</p><div class="seg" id="fv" style="margin:0"><button data-v="Variable">Variable</button><button data-v="Fijo">Fijo</button></div></div>
         </div>
@@ -143,13 +169,18 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
     </section>
 
     <section class="card">
-      <p class="lbl">Últimos cargados</p>
+      <p class="lbl" id="recLbl">Últimos cargados</p>
       <ul class="list" id="rec"></ul>
+    </section>
+
+    <section class="card hide" id="cuoCard">
+      <p class="lbl">Planes de cuotas · tocá uno para editarlo</p>
+      <ul class="list" id="cuoList"></ul>
     </section>
   </main>
 </div>
 
-<div class="save hide" id="saveBar"><button id="guardar" disabled>Guardar</button></div>
+<div class="save hide" id="saveBar"><div class="saverow"><button id="borrar" class="hide">Borrar</button><button id="guardar" disabled>Guardar</button></div></div>
 <div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo" class="hide">Deshacer</button></div>
 
 <script>
@@ -186,6 +217,12 @@ const mesSig = () => { const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()
 let cfg = LS.get('cfg', null);           // última config (para abrir offline)
 let st = { balde:LS.get('balde','Esenciales'), cat:null, medio:LS.get('medio',''), quien:LS.get('quien',''), fv:'Variable' };
 let last = null;                         // último guardado, para deshacer
+let ed = null;                           // registro que se está editando: {hoja, fila, huella, it, comp}
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ddmm = f => /^\d{4}-\d{2}-\d{2}/.test(String(f)) ? String(f).slice(8,10)+'/'+String(f).slice(5,7) : String(f||'');
+const MESC = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const mesTxt = f => { const m = /^(\d{4})-(\d{2})/.exec(String(f)); return m ? MESC[+m[2]-1]+'-'+m[1].slice(2) : ''; };
+const numTxt = n => String(n==null?'':n).replace('.', ',');
 
 /* ---------- API ---------- */
 const api = async (body) => {
@@ -221,10 +258,10 @@ function render(){
   const top = cfg.cats.filter(c=>c.n>0).sort((a,b)=>b.n-a.n).slice(0,8);
   $('quickLbl').classList.toggle('hide', !top.length);
   $('quick').innerHTML = top.map((c,i)=>`<button class="chip ${c.cat===st.cat&&c.balde===st.balde?'on':''}" data-i="${i}">${c.cat}</button>`).join('');
-  $('quick').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{ const c=top[el.dataset.i]; st.balde=c.balde; LS.set('balde',c.balde); st.cat=c.cat; setFv(c.fv); render(); $('monto').focus(); });
+  $('quick').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{ const c=top[el.dataset.i]; st.balde=c.balde; if(!ed) LS.set('balde',c.balde); st.cat=c.cat; setFv(c.fv); render(); $('monto').focus(); });
   const baldes = [...new Set(cfg.cats.map(c=>c.balde))];
   $('baldes').innerHTML = baldes.map(b=>`<button data-b="${b}" class="${b===st.balde?'on':''}">${b}</button>`).join('');
-  $('baldes').querySelectorAll('button').forEach(b=>b.onclick=()=>{ st.balde=b.dataset.b; LS.set('balde',st.balde); st.cat=null; render(); });
+  $('baldes').querySelectorAll('button').forEach(b=>b.onclick=()=>{ st.balde=b.dataset.b; if(!ed) LS.set('balde',st.balde); st.cat=null; render(); });
   const cats = cfg.cats.filter(c=>c.balde===st.balde).map((c,i)=>({c,i})).sort((a,b)=>((b.c.n||0)-(a.c.n||0))||(a.i-b.i)).map(x=>x.c);
   $('cats').innerHTML = cats.map((c,i)=>`<button class="chip ${c.cat===st.cat?'on':''}" data-i="${i}">${c.cat}</button>`).join('');
   $('cats').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{ const c=cats[el.dataset.i]; st.cat=c.cat; setFv(c.fv); render(); });
@@ -232,12 +269,40 @@ function render(){
   $('sugs').innerHTML = (cur?cur.sug:[]).map(s=>`<button class="chip sm">${s}</button>`).join('');
   $('sugs').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{ $('desc').value=el.textContent; validar(); });
   pills('medios', cfg.medios, 'medio'); pills('quien', cfg.quien, 'quien');
-  $('rec').innerHTML = (cfg.recientes||[]).map(r=>`<li><span>${r.desc||r.cat} <small>· ${r.cat} · ${r.fecha}</small></span><b>${fmt(r.monto)}</b></li>`).join('') || '<li><small>Nada todavía</small></li>';
+  $('otroNom2').textContent = otro;
+  renderListas();
   validar();
 }
+// Últimos gastos y planes de cuotas: con el script nuevo llegan con fila/huella y se pueden tocar para editar.
+function renderListas(){
+  const L = cfg.listas;
+  if (L && L.mov) {
+    $('recLbl').textContent = 'Últimos cargados · tocá uno para editarlo';
+    $('rec').innerHTML = L.mov.map((r,i)=>`<li class="ed" data-i="${i}"><span>${esc(r.desc||r.cat)} <small>· ${esc(r.cat)} · ${ddmm(r.fecha)}${r.quien==='Comun'?' · ½':''}</small></span><b>${fmt(r.monto)}<span class="pen">✎</span></b></li>`).join('') || '<li><small>Nada todavía</small></li>';
+    $('rec').querySelectorAll('li.ed').forEach(li=>li.onclick=()=>editar('Movimientos', L.mov[li.dataset.i]));
+  } else {
+    $('rec').innerHTML = (cfg.recientes||[]).map(r=>`<li><span>${esc(r.desc||r.cat)} <small>· ${esc(r.cat)} · ${esc(r.fecha)}</small></span><b>${fmt(r.monto)}</b></li>`).join('') || '<li><small>Nada todavía</small></li>';
+  }
+  const cuo = (L && L.cuo) || null;
+  $('cuoCard').classList.toggle('hide', !cuo || !cuo.length);
+  if (cuo) {
+    const d = new Date(), ahora = d.getFullYear()*12 + d.getMonth();
+    const items = cuo.map((c,i)=>{ const m = /^(\d{4})-(\d{2})/.exec(String(c.mesInicio)); const ini = m ? (+m[1])*12 + (+m[2]-1) : 0; return { c, i, fin: ini + (+c.cuotas||1) - 1 < ahora }; })
+      .sort((a,b)=> (a.fin-b.fin) || (a.i-b.i));
+    $('cuoList').innerHTML = items.map(({c,i,fin})=>`<li class="ed ${fin?'fin':''}" data-i="${i}"><span>${esc(c.art)} <small>· ${c.cuotas} cuotas desde ${mesTxt(c.mesInicio)}${/compartido con/i.test(c.notas||'')?' · ½':''}${fin?' · terminado':''}</small></span><b>${fmt(c.montoCuota)}<span class="pen">✎</span></b></li>`).join('');
+    $('cuoList').querySelectorAll('li.ed').forEach(li=>li.onclick=()=>editar('Cuotas', cuo[li.dataset.i]));
+  }
+}
+async function cargarListas(){
+  try {
+    const [a, b] = await Promise.all([ api({ action:'listar', hoja:'Movimientos', limite:12 }), api({ action:'listar', hoja:'Cuotas', limite:60 }) ]);
+    cfg.listas = { mov:a.items||[], cuo:b.items||[] }; LS.set('cfg', cfg);
+    if (!ed) renderListas();
+  } catch(e) { /* script viejo o sin conexión: queda la lista que había */ }
+}
 function pills(id, arr, key){
-  $(id).innerHTML = arr.map(v=>`<button class="chip ${v===st[key]?'on':''}">${v}</button>`).join('');
-  $(id).querySelectorAll('.chip').forEach(el=>el.onclick=()=>{ st[key] = st[key]===el.textContent?'':el.textContent; LS.set(key, st[key]); pills(id, arr, key); if(key==='quien') validar(); });
+  $(id).innerHTML = arr.map(v=>`<button class="chip ${v===st[key]?'on':''}">${esc(v)}</button>`).join('');
+  $(id).querySelectorAll('.chip').forEach(el=>el.onclick=()=>{ st[key] = st[key]===el.textContent?'':el.textContent; if(!ed) LS.set(key, st[key]); pills(id, arr, key); if(key==='quien') validar(); });
 }
 function renderResumen(r){
   if(!r) return;
@@ -260,7 +325,7 @@ $('fv').querySelectorAll('button').forEach(b=>b.onclick=()=>setFv(b.dataset.v));
 
 function validar(){
   const m = parseMonto($('monto').value);
-  const comun = st.quien === 'Comun';
+  const comun = st.quien === 'Comun' && !ed;     // al editar no se vuelve a dividir
   $('divBox').classList.toggle('hide', !comun);
   const div = comun && $('dividir').checked;
   $('divHint').classList.toggle('hide', !(div && m>0));
@@ -280,7 +345,8 @@ $('dividir').onchange = () => { LS.set('dividir', $('dividir').checked); validar
 $('enCuotas').onchange = () => { $('cuotasBox').classList.toggle('hide', !$('enCuotas').checked); validar(); };
 
 /* ---------- guardar ---------- */
-$('guardar').onclick = async () => {
+$('guardar').onclick = () => {
+  if (ed) return guardarEdicion();
   const m = parseMonto($('monto').value), enC = $('enCuotas').checked;
   const dividir = st.quien === 'Comun' && $('dividir').checked;
   // id propio de esta carga: si la cola offline la reenvía, el script la reconoce y no la duplica
@@ -293,30 +359,125 @@ $('guardar').onclick = async () => {
   } else {
     body = { ...base, action:'gasto', monto:m, fecha:$('fecha').value || hoy(), medio:st.medio, quien:st.quien, fv:st.fv };
   }
+  body.avisarDuplicado = true;            // si ya hay uno parecido, el script avisa en vez de cargarlo
+  enviar(body, { m, enC, dividir, cat:st.cat });
+};
+async function enviar(body, c){
+  $('dupBox').classList.add('hide');
   $('guardar').disabled = true; $('guardar').textContent = 'Guardando…';
   try {
     const j = await api(body);
+    if (j.duplicado) { mostrarDup(body, c, j.parecido); return; }
     last = { hoja:j.hoja, fila:j.fila, filaAgos:j.filaAgos, huella:j.huella, huellaAgos:j.huellaAgos };
     cfg.resumen = j.resumen;
-    if (!enC) cfg.recientes = [{ fecha: body.fecha.slice(8,10)+'/'+body.fecha.slice(5,7), cat:body.cat, desc:body.desc, monto: dividir ? body.monto/2 : body.monto }, ...(cfg.recientes||[])].slice(0,8);
+    if (!c.enC) cfg.recientes = [{ fecha: body.fecha.slice(8,10)+'/'+body.fecha.slice(5,7), cat:body.cat, desc:body.desc, monto: c.dividir ? body.monto/2 : body.monto }, ...(cfg.recientes||[])].slice(0,8);
     LS.set('cfg', cfg);
-    toast(j.aviso ? j.aviso : (enC ? `Plan de cuotas cargado${dividir?' (mitad a cada uno)':''}` : dividir ? `${fmt(m/2)} a cada uno en ${st.cat}` : `${fmt(m)} en ${st.cat}`), true);
-    limpiar();
+    toast(j.aviso ? j.aviso : (j.repetido ? 'Ya estaba cargado (no se duplicó)' : c.enC ? `Plan de cuotas cargado${c.dividir?' (mitad a cada uno)':''}` : c.dividir ? `${fmt(c.m/2)} a cada uno en ${c.cat}` : `${fmt(c.m)} en ${c.cat}`), !j.repetido);
+    limpiar(); cargarListas();
   } catch(e) {
-    if (e instanceof TypeError) { encolar(body); toast('Sin conexión: quedó pendiente, se envía solo'); limpiar(); }
+    if (e instanceof TypeError) { const q = { ...body }; delete q.avisarDuplicado; encolar(q); toast('Sin conexión: quedó pendiente, se envía solo'); limpiar(); }
     else toast('Error: ' + e.message);
-  } finally { $('guardar').textContent = 'Guardar'; validar(); }
-};
+  } finally { $('guardar').textContent = ed ? 'Guardar cambios' : 'Guardar'; validar(); }
+}
+function mostrarDup(body, c, p){
+  p = p || {};
+  const monto = p.monto != null ? p.monto : p.montoCuota;
+  const que = p.art ? `el plan "${p.art}" (${p.cuotas} cuotas desde ${mesTxt(p.mesInicio)})` : `${fmt(monto)} en ${p.cat} el ${ddmm(p.fecha)}${p.desc ? ' ('+p.desc+')' : ''}`;
+  $('dupTxt').textContent = `Ya hay uno parecido: ${que}. ¿Lo cargo igual?`;
+  $('dupBox').classList.remove('hide'); window.scrollTo({top:0,behavior:'smooth'});
+  $('dupSi').onclick = () => { body.forzar = true; enviar(body, c); };
+  $('dupNo').onclick = () => { $('dupBox').classList.add('hide'); toast('No se cargó'); };
+}
 function limpiar(){
   $('monto').value=''; $('desc').value=''; $('notas').value=''; $('fecha').value=hoy();
   $('enCuotas').checked=false; $('cuotasBox').classList.add('hide'); $('esPorCuota').checked=false;
-  st.cat=null; render(); window.scrollTo({top:0,behavior:'smooth'});
+  st.cat=null; st.medio=LS.get('medio',''); st.quien=LS.get('quien',''); st.balde=LS.get('balde','Esenciales'); setFv('Variable');
+  render(); window.scrollTo({top:0,behavior:'smooth'});
 }
+
+/* ---------- editar y borrar ---------- */
+function editar(hoja, it){
+  if (!navigator.onLine) { toast('Sin conexión: para editar hace falta internet'); return; }
+  $('dupBox').classList.add('hide');
+  const comp = hoja === 'Movimientos' ? it.quien === 'Comun' : /compartido con/i.test(it.notas||'');
+  ed = { hoja, fila:it.fila, huella:it.huella, it, comp };
+  st.balde = it.balde; st.cat = it.cat;
+  $('notas').value = it.notas || '';
+  if (hoja === 'Movimientos') {
+    $('monto').value = numTxt(it.monto); $('desc').value = it.desc || '';
+    st.medio = it.medio || ''; st.quien = it.quien || ''; $('fecha').value = it.fecha || hoy(); setFv(it.fv || 'Variable');
+    $('enCuotas').checked = false; $('cuotasBox').classList.add('hide');
+    $('editTxt').textContent = 'Editando: ' + (it.desc || it.cat) + ' · ' + ddmm(it.fecha);
+  } else {
+    $('monto').value = numTxt(it.montoCuota); $('desc').value = it.art || '';
+    $('enCuotas').checked = true; $('cuotasBox').classList.remove('hide');
+    $('cant').value = it.cuotas; $('mesIni').value = String(it.mesInicio||'').slice(0,7); $('esPorCuota').checked = true;
+    $('editTxt').textContent = 'Editando el plan: ' + it.art;
+  }
+  $('otroBox').classList.toggle('hide', !comp); $('otroChk').checked = true;
+  modoEdicion(true); render(); window.scrollTo({top:0,behavior:'smooth'});
+}
+function modoEdicion(on){
+  const cuo = on && ed && ed.hoja === 'Cuotas';
+  $('editBar').classList.toggle('hide', !on);
+  $('borrar').classList.toggle('hide', !on); armado(false);
+  $('cuotaSw').classList.toggle('hide', on);          // no se cambia de gasto a cuota al editar
+  $('porCuotaLbl').classList.toggle('hide', on);      // al editar, el monto siempre es por cuota
+  $('cuotaInfo').classList.toggle('hide', on);
+  $('medioCard').classList.toggle('hide', cuo);
+  $('fechaRow').classList.toggle('hide', cuo);
+  $('guardar').textContent = on ? 'Guardar cambios' : 'Guardar';
+}
+function salirEdicion(){ ed = null; modoEdicion(false); limpiar(); }
+$('editCancel').onclick = salirEdicion;
+
+async function guardarEdicion(){
+  const e = ed, m = parseMonto($('monto').value);
+  const datos = e.hoja === 'Movimientos'
+    ? { fecha:$('fecha').value || e.it.fecha, balde:st.balde, cat:st.cat, desc:$('desc').value.trim(), monto:m, medio:st.medio, fv:st.fv, quien:st.quien, notas:$('notas').value.trim() }
+    : { art:$('desc').value.trim() || st.cat, balde:st.balde, cat:st.cat, montoCuota:m, mesInicio:$('mesIni').value, cuotas:parseInt($('cant').value,10), notas:$('notas').value.trim() };
+  const otro = e.comp && $('otroChk').checked;
+  $('guardar').disabled = true; $('guardar').textContent = 'Guardando…';
+  try {
+    const j = await api({ action:'editar', hoja:e.hoja, fila:e.fila, huella:e.huella, otro, datos });
+    if (j.conflicto) { toast('Cambió en la planilla mientras lo tenías abierto. Abrilo de nuevo.'); salirEdicion(); cargarListas(); return; }
+    if (j.resumen) { cfg.resumen = j.resumen; renderResumen(j.resumen); }
+    last = (j.bit && !j.filaOtro) ? { bit:j.bit } : null;   // deshacer un cambio compartido se hace editándolo de nuevo
+    toast(j.avisoOtro ? 'Guardado en tu planilla. ' + j.avisoOtro : (j.filaOtro ? 'Cambios guardados en las dos planillas' : 'Cambios guardados'), !!last);
+    salirEdicion(); cargarListas();
+  } catch(err) {
+    toast(err instanceof TypeError ? 'Sin conexión: el cambio no se guardó' : 'Error: ' + err.message);
+  } finally { if (ed) $('guardar').textContent = 'Guardar cambios'; validar(); }
+}
+
+let armadoT;
+function armado(on){ $('borrar').dataset.armado = on ? '1' : ''; $('borrar').textContent = on ? '¿Seguro?' : 'Borrar'; clearTimeout(armadoT); if (on) armadoT = setTimeout(()=>armado(false), 4000); }
+$('borrar').onclick = async () => {
+  if (!ed) return;
+  if (!$('borrar').dataset.armado) { armado(true); return; }   // primer toque arma, el segundo borra
+  armado(false);
+  const e = ed, otro = e.comp && $('otroChk').checked;
+  $('borrar').disabled = true;
+  try {
+    const j = await api({ action:'borrar', hoja:e.hoja, fila:e.fila, huella:e.huella, otro });
+    if (j.conflicto) { toast('Cambió en la planilla mientras lo tenías abierto. Abrilo de nuevo.'); salirEdicion(); cargarListas(); return; }
+    if (j.resumen) { cfg.resumen = j.resumen; }
+    last = (j.bit && !j.filaOtro) ? { bit:j.bit } : null;
+    toast(j.avisoOtro ? 'Borrado de tu planilla. ' + j.avisoOtro : (j.filaOtro ? 'Borrado de las dos planillas' : 'Borrado'), !!last);
+    salirEdicion(); cargarListas();
+  } catch(err) {
+    toast(err instanceof TypeError ? 'Sin conexión: no se borró' : 'Error: ' + err.message);
+  } finally { $('borrar').disabled = false; }
+};
 
 /* ---------- deshacer ---------- */
 $('tUndo').onclick = async () => {
   if (!last) return; const l = last; last = null; hideToast();
-  try { const j = await api({ action:'deshacer', ...l }); cfg.resumen=j.resumen; if(l.hoja==='Movimientos') cfg.recientes.shift(); render(); toast('Deshecho'); }
+  try {
+    const j = l.bit ? await api({ action:'deshacerCambio', bit:l.bit }) : await api({ action:'deshacer', ...l });
+    cfg.resumen = j.resumen; if (l.hoja === 'Movimientos' && cfg.recientes) cfg.recientes.shift();
+    render(); toast('Deshecho'); cargarListas();
+  }
   catch(e){ toast('No se pudo deshacer: '+e.message); }
 };
 let tt;
@@ -342,7 +503,7 @@ async function cargarConfig(){
   const r = await fetch(url + (url.includes('?')?'&':'?') + 'action=config&token=' + encodeURIComponent(tok));
   const j = await r.json(); if(!j.ok) throw new Error(j.error);
   if (U && j.yo && j.yo.toLowerCase() !== U) { const e = new Error(`esa clave es de ${j.yo}. Poné la clave de ${NOMBRE}.`); e.ajena = true; throw e; }
-  cfg = j; LS.set('cfg', cfg); render();
+  cfg = Object.assign(j, { listas: cfg && cfg.listas }); LS.set('cfg', cfg); render(); cargarListas();
 }
 $('fecha').value = hoy(); $('mesIni').value = mesSig(); setFv('Variable'); mostrarCola();
 if (!LS.get('url',DEFAULT_URL) || !LS.get('tok','')) showSetup(U ? 'Poné la clave de '+NOMBRE+' (se pide una sola vez en este dispositivo).' : '');
