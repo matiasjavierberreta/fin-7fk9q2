@@ -989,6 +989,23 @@ function buildInversiones(matrix){
       serie.push({ mes:mesTxt, mi, anio:norm(iAnio>=0?row[iAnio]:''), val:v });
     }
   }
+  // Si a un cierre le falta el Año (columna O), se deduce en el orden de la hoja: igual que la fila
+  // anterior, +1 si el mes "vuelve a empezar" (ej. Diciembre -> Enero). Si ninguna fila tiene año,
+  // se ancla el último cierre en el año actual (o el anterior si su mes todavía no llegó).
+  if(serie.some(s=>!/^\d{4}$/.test(s.anio))){
+    let y=null, prevMi=null;
+    const first=serie.findIndex(s=>/^\d{4}$/.test(s.anio));
+    if(first<0 && serie.length){
+      const now=new Date(), last=serie[serie.length-1];
+      let yy=last.mi<=now.getMonth()? now.getFullYear() : now.getFullYear()-1;
+      for(let i=serie.length-1;i>=0;i--){ if(i<serie.length-1 && serie[i].mi>=serie[i+1].mi) yy--; serie[i].anio=String(yy); }
+    } else {
+      // hacia atrás desde el primer año conocido, después hacia adelante
+      for(let i=first-1;i>=0;i--){ const nx=serie[i+1]; serie[i].anio=String(+nx.anio-(serie[i].mi>=nx.mi?1:0)); }
+      for(const s of serie){ if(/^\d{4}$/.test(s.anio)){ y=+s.anio; prevMi=s.mi; continue; }
+        if(prevMi!=null && s.mi<=prevMi) y++; s.anio=String(y); prevMi=s.mi; }
+    }
+  }
   serie.sort((a,b)=> (String(a.anio)+String(a.mi).padStart(2,'0')).localeCompare(String(b.anio)+String(b.mi).padStart(2,'0')) );
 
   // Tenencias por activo en nominales, con desglose por persona
