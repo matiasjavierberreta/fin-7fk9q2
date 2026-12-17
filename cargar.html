@@ -283,7 +283,9 @@ $('enCuotas').onchange = () => { $('cuotasBox').classList.toggle('hide', !$('enC
 $('guardar').onclick = async () => {
   const m = parseMonto($('monto').value), enC = $('enCuotas').checked;
   const dividir = st.quien === 'Comun' && $('dividir').checked;
-  const base = { balde:st.balde, cat:st.cat, desc:$('desc').value.trim(), notas:$('notas').value.trim(), dividir };
+  // id propio de esta carga: si la cola offline la reenvía, el script la reconoce y no la duplica
+  const id = 'w-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  const base = { id, balde:st.balde, cat:st.cat, desc:$('desc').value.trim(), notas:$('notas').value.trim(), dividir };
   let body;
   if (enC) {
     const cant = parseInt($('cant').value,10);
@@ -294,7 +296,7 @@ $('guardar').onclick = async () => {
   $('guardar').disabled = true; $('guardar').textContent = 'Guardando…';
   try {
     const j = await api(body);
-    last = { hoja:j.hoja, fila:j.fila, filaAgos:j.filaAgos };
+    last = { hoja:j.hoja, fila:j.fila, filaAgos:j.filaAgos, huella:j.huella, huellaAgos:j.huellaAgos };
     cfg.resumen = j.resumen;
     if (!enC) cfg.recientes = [{ fecha: body.fecha.slice(8,10)+'/'+body.fecha.slice(5,7), cat:body.cat, desc:body.desc, monto: dividir ? body.monto/2 : body.monto }, ...(cfg.recientes||[])].slice(0,8);
     LS.set('cfg', cfg);
