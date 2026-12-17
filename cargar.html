@@ -922,12 +922,15 @@ const leer = id => { const s = $(id).value.trim().replace('%', ''); if (!s) retu
 const sueYm = it => it.anio + '-' + String(MESES.findIndex(x => x.toLowerCase() === String(it.mes).toLowerCase()) + 1).padStart(2, '0');
 const ING = [['mNeto','neto'], ['mAgu','aguinaldo'], ['mOtros','otros'], ['mR0','aEsen'], ['mR1','aPers'], ['mR2','aAhorro'], ['mR3','aVac']];
 
+let mesSeq = 0;                            // si hay dos lecturas en vuelo (guardar y enseguida deshacer), gana la última pedida
 async function cargarMes(){
+  const n = ++mesSeq;
   try {
     const ps = [api({ action:'listarMeses', hoja:'Ingresos' })];
     if (esMati()) ps.push(api({ action:'listarMeses', hoja:'Inflacion' }), api({ action:'listar', hoja:'Sueldos', limite:60 }));
-    const [i, n, s] = await Promise.all(ps);
-    mes = { ing:i.items || [], baldes:i.baldes || [], conRecibo:!!i.conRecibo, inf:n ? n.items || [] : [], sue:s ? s.items || [] : [] };
+    const [i, nf, s] = await Promise.all(ps);
+    if (n !== mesSeq) return;
+    mes = { ing:i.items || [], baldes:i.baldes || [], conRecibo:!!i.conRecibo, inf:nf ? nf.items || [] : [], sue:s ? s.items || [] : [] };
     LS.set('mes', mes);
     renderMes(true);
   } catch(e) { if (!mes) $('mHint').textContent = e instanceof TypeError ? 'Sin conexión' : 'No pude leer: ' + e.message; }
@@ -1138,8 +1141,10 @@ $('catOk').onclick = async () => {
 let fij = LS.get('fijos', null), gEd = null, gMesTocado = false;
 const G = [['gCon','concepto'], ['gImp','importe'], ['gVen','venc'], ['gObs','obs'], ['gMes','mesAct'], ['gBan','banco']];
 const mmaa = () => { const d = new Date(); return String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getFullYear()).slice(2); };
+let fijSeq = 0;
 async function cargarFijos(){
-  try { const j = await api({ action:'listar', hoja:'GastosFijos', limite:100 }); fij = { items:j.items || [], suma:j.suma }; LS.set('fijos', fij); renderFijos(); }
+  const n = ++fijSeq;
+  try { const j = await api({ action:'listar', hoja:'GastosFijos', limite:100 }); if (n !== fijSeq) return; fij = { items:j.items || [], suma:j.suma }; LS.set('fijos', fij); renderFijos(); }
   catch(e) { if (!fij) $('gList').innerHTML = '<li><small>' + esc(e instanceof TypeError ? 'Sin conexión' : 'No pude leer: ' + e.message) + '</small></li>'; }
 }
 function renderFijos(){
