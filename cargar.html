@@ -51,6 +51,7 @@ input.txt,select{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;
 details summary{color:var(--ink2);font-size:14px;list-style:none;cursor:pointer}
 details summary::before{content:"＋ "}
 details[open] summary::before{content:"－ "}
+.card>details>summary{font-weight:600;color:var(--ink);font-size:15px}
 .sw{display:flex;align-items:center;justify-content:space-between;font-weight:600}
 .sw input{width:44px;height:26px;accent-color:var(--acc)}
 .hint{font-size:13px;color:var(--ink2);margin-top:6px}
@@ -249,21 +250,25 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
     <div id="vMes" class="hide">
       <section class="card"><p class="lbl">Mes</p><input id="mMes" class="txt" type="month"></section>
       <section class="card">
-        <p class="lbl">Ingresos del mes</p>
-        <div class="saldo hide" id="mNetoRO"></div>
-        <div id="mNetoBox"><p class="lbl">Sueldo neto</p><input id="mNeto" class="txt" inputmode="decimal" autocomplete="off"></div>
-        <div class="row mt"><div><p class="lbl">Aguinaldo</p><input id="mAgu" class="txt" inputmode="decimal" autocomplete="off"></div><div><p class="lbl">Otros ingresos</p><input id="mOtros" class="txt" inputmode="decimal" autocomplete="off"></div></div>
-        <div id="mRep" class="hide">
-          <p class="lbl mt">Aguinaldo a cada balde (vacío = con los % de Config)</p>
+        <p class="lbl" id="mTit">Lo que cobraste en el mes</p>
+        <p class="lbl mt">Sueldo neto</p><input id="mNeto" class="txt" inputmode="decimal" autocomplete="off">
+        <p class="hint" id="mNetoInfo"></p>
+        <p class="lbl mt">Otros ingresos</p><input id="mOtros" class="txt" inputmode="decimal" autocomplete="off">
+        <p class="lbl mt">Notas</p><input id="mNotas" class="txt" autocomplete="off">
+        <details class="mt" id="mAguD"><summary>Aguinaldo</summary>
+          <p class="lbl mt">Aguinaldo</p><input id="mAgu" class="txt" inputmode="decimal" autocomplete="off">
+        <div id="mRep">
+          <p class="lbl mt">Repartilo en los baldes (vacío = con los % de Config)</p>
           <div class="row"><div><p class="lbl" id="mR0L">Esenciales</p><input id="mR0" class="txt" inputmode="decimal" autocomplete="off"></div><div><p class="lbl" id="mR1L">Personales</p><input id="mR1" class="txt" inputmode="decimal" autocomplete="off"></div></div>
           <div class="row mt"><div><p class="lbl" id="mR2L">Ahorro</p><input id="mR2" class="txt" inputmode="decimal" autocomplete="off"></div><div><p class="lbl" id="mR3L">Vacaciones</p><input id="mR3" class="txt" inputmode="decimal" autocomplete="off"></div></div>
         </div>
-        <p class="lbl mt">Notas</p><input id="mNotas" class="txt" autocomplete="off">
+        </details>
         <p class="hint" id="mHint"></p>
         <div class="btns"><button class="pri" id="mOk" disabled>Guardar ingresos</button></div>
       </section>
-      <section class="card hide" id="sCard">
-        <div class="sw"><p class="lbl" style="margin:0">Sueldo (recibo)</p><button class="lnk hide" id="sCancel">Cancelar</button></div>
+      <section class="card hide" id="sCard"><details id="sDet"><summary>Recibo de sueldo (opcional)</summary>
+        <p class="hint">Bruto y neto de cada recibo. Con esto se arma el gráfico “Sueldo vs inflación” del tablero.</p>
+        <div class="sw mt"><p class="lbl" style="margin:0">Cargar un recibo</p><button class="lnk hide" id="sCancel">Cancelar</button></div>
         <p class="lbl mt">Mes del recibo</p><input id="sMes" class="txt" type="month">
         <div class="row mt"><div><p class="lbl">Bruto</p><input id="sBruto" class="txt" inputmode="decimal" autocomplete="off"></div><div><p class="lbl">Gastos conexión</p><input id="sCon" class="txt" inputmode="decimal" autocomplete="off"></div></div>
         <div class="row mt"><div><p class="lbl">SAC bruto</p><input id="sSacB" class="txt" inputmode="decimal" autocomplete="off"></div><div><p class="lbl">SAC neto</p><input id="sSacN" class="txt" inputmode="decimal" autocomplete="off"></div></div>
@@ -271,13 +276,13 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
         <p class="hint" id="sHint"></p>
         <div class="btns"><button id="sBorrar" class="hide">Borrar</button><button class="pri" id="sOk" disabled>Guardar sueldo</button></div>
         <ul class="list mt" id="sList"></ul>
-      </section>
-      <section class="card hide" id="nCard">
-        <p class="lbl">Inflación del mes y aumento de sueldo</p>
+      </details></section>
+      <section class="card hide" id="nCard"><details id="nDet"><summary>Inflación (opcional)</summary>
+        <p class="hint">La inflación del mes y el aumento que tuviste. También va al gráfico “Sueldo vs inflación”.</p>
         <div class="row"><div><p class="lbl">Inflación %</p><input id="nInf" class="txt" inputmode="decimal" autocomplete="off" placeholder="2,1"></div><div><p class="lbl">Aumento %</p><input id="nAum" class="txt" inputmode="decimal" autocomplete="off"></div></div>
         <p class="hint" id="nHint"></p>
         <div class="btns"><button class="pri" id="nOk" disabled>Guardar inflación</button></div>
-      </section>
+      </details></section>
     </div>
     <!-- Gastos fijos (solo Mati) -->
     <div id="vFijos" class="hide">
@@ -926,7 +931,7 @@ async function cargarMes(){
     const ps = [api({ action:'listarMeses', hoja:'Ingresos' })];
     if (esMati()) ps.push(api({ action:'listarMeses', hoja:'Inflacion' }), api({ action:'listar', hoja:'Sueldos', limite:8 }));
     const [i, n, s] = await Promise.all(ps);
-    mes = { ing:i.items || [], baldes:i.baldes || [], inf:n ? n.items || [] : [], sue:s ? s.items || [] : [] };
+    mes = { ing:i.items || [], baldes:i.baldes || [], conRecibo:!!i.conRecibo, inf:n ? n.items || [] : [], sue:s ? s.items || [] : [] };
     LS.set('mes', mes);
     renderMes(true);
   } catch(e) { if (!mes) $('mHint').textContent = e instanceof TypeError ? 'Sin conexión' : 'No pude leer: ' + e.message; }
@@ -938,13 +943,13 @@ const itInf = () => (mes && mes.inf || []).find(x => x.mes === $('mMes').value) 
 function renderMes(pisar){
   const M = esMati(), it = itIng() || {}, inf = itInf() || {};
   $('sCard').classList.toggle('hide', !M); $('nCard').classList.toggle('hide', !M);
-  $('mNetoBox').classList.toggle('hide', M); $('mNetoRO').classList.toggle('hide', !M);
-  if (M) $('mNetoRO').innerHTML = '<span>Sueldo neto<small>sale del recibo de ' + esc(ymTxt(ymAnt($('mMes').value))) + ' (abajo)</small></span><b>' + (it.neto !== '' && it.neto != null ? fmt(it.neto) : '—') + '</b>';
+  $('mTit').textContent = 'Lo que cobraste en ' + ymTxt($('mMes').value);
   (mes && mes.baldes || []).forEach((b, i) => { if (b && $('mR' + i + 'L')) $('mR' + i + 'L').textContent = b; });
   if (pisar !== false) {
     ING.forEach(([id, k]) => $(id).value = numTxt(it[k] === undefined ? '' : it[k]));
     $('mNotas').value = it.notas || '';
     $('nInf').value = pctTxt(inf.inflacion); $('nAum').value = pctTxt(inf.aumento);
+    $('mAguD').open = ['aguinaldo','aEsen','aPers','aAhorro','aVac'].some(k => Number(it[k]) > 0);   // abierto solo si ese mes ya tiene aguinaldo
   }
   renderSueldos(pisar);
   validarMes();
@@ -955,19 +960,31 @@ function datosIng(){
   const it = itIng() || {}, d = {};
   let mal = false;
   ING.forEach(([id, k]) => {
-    if (k === 'neto' && esMati()) return;
     const v = leer(id); if (Number.isNaN(v) || v < 0) { mal = true; return; }
+    if (k === 'neto' && conRecibo() && it.netoAuto && (v === '' || Math.abs(v - Number(it.neto)) < 0.5)) return;   // sigue siendo el del recibo
     if (String(v) !== String(it[k] === undefined ? '' : it[k])) d[k] = v;
   });
   const notas = $('mNotas').value.trim(); if (notas !== String(it.notas || '')) d.notas = notas;
   return mal ? null : d;
 }
+const conRecibo = () => !!(mes && mes.conRecibo);
+function infoNeto(it){
+  if (!conRecibo()) { $('mNetoInfo').innerHTML = ''; return; }
+  const v = leer('mNeto'), rec = it.recibo, del = 'recibo de ' + esc(ymTxt(ymAnt($('mMes').value)));
+  const hayRec = rec !== '' && rec != null;
+  let h;
+  if (v === '') h = hayRec ? 'Vacío = el del ' + del + ': ' + fmt(rec) : 'Vacío = el del ' + del + ' (todavía no está cargado)';
+  else if (hayRec && Math.abs(v - rec) < 0.5) h = 'Es el del ' + del;
+  else h = 'Cargado a mano' + (hayRec ? ' · el ' + del + ' dice ' + fmt(rec) + ' · <button class="lnk" id="mUsarRec">Usar ese</button>' : '');
+  $('mNetoInfo').innerHTML = h;
+  if ($('mUsarRec')) $('mUsarRec').onclick = () => { $('mNeto').value = ''; validarMes(); };
+}
 function validarMes(){
   if (!$('mMes').value) return;
-  const d = datosIng(), M = esMati(), it = itIng() || {};
-  const val = k => { const x = ING.find(z => z[1] === k); const v = (k === 'neto' && M) ? it.neto : leer(x[0]); return Number(v) || 0; };
+  const d = datosIng(), it = itIng() || {};
+  const val = k => { const x = ING.find(z => z[1] === k); let v = leer(x[0]); if (k === 'neto' && v === '' && conRecibo()) v = it.recibo; return Number(v) || 0; };
   const agu = val('aguinaldo'), rep = ['aEsen','aPers','aAhorro','aVac'].reduce((a, k) => a + val(k), 0);
-  $('mRep').classList.toggle('hide', !(agu > 0 || rep > 0));
+  infoNeto(it);
   const repMal = d && ['aguinaldo','aEsen','aPers','aAhorro','aVac'].some(k => k in d) && rep > agu + 0.5;
   let h = 'Total del mes: ' + fmt(val('neto') + agu + val('otros'));
   if (agu > 0 && rep > 0) h += repMal ? ' · <span class="warn">el reparto (' + fmt(rep) + ') es más que el aguinaldo</span>' : ' · sin asignar ' + fmt(agu - rep);
