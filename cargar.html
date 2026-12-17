@@ -78,6 +78,15 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
 .list li.ed{cursor:pointer}
 .list li.ed:active{opacity:.6}
 .list li.fin{opacity:.5}
+.list li.cuo>span{flex:1;min-width:0}
+.cuoK{color:var(--ink);font-weight:700}
+.nw{white-space:nowrap}
+.cuobar{display:flex;gap:3px;margin-top:6px;max-width:260px}
+.cuobar i{flex:1;height:6px;border-radius:3px;background:var(--line,#e3e3e3)}
+.cuobar i.ok{background:var(--acc)}
+.cuobar i.hoy{background:var(--acc);opacity:.55}
+.cuobar.cont{height:6px;border-radius:3px;background:var(--line,#e3e3e3);overflow:hidden}
+.cuobar.cont i{flex:none;background:var(--acc);height:100%}
 .list .pen{color:var(--ink2);font-weight:400;margin-left:4px}
 .editbar{border-color:var(--acc)}
 .editbar .sw{gap:10px}
@@ -343,6 +352,14 @@ const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':
 const ddmm = f => /^\d{4}-\d{2}-\d{2}/.test(String(f)) ? String(f).slice(8,10)+'/'+String(f).slice(5,7) : String(f||'');
 const MESC = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const mesTxt = f => { const m = /^(\d{4})-(\d{2})/.exec(String(f)); return m ? MESC[+m[2]-1]+'-'+m[1].slice(2) : ''; };
+// planes de cuotas: "cuota 2 de 6 este mes · faltan 4 · última feb-27" y una barrita con una marca por cuota
+const mesAbs = a => MESC[a % 12] + '-' + String(Math.floor(a / 12)).slice(2);
+const cuoTxt = (ini, n, k) => k < 1 ? n + ' cuotas · empieza en ' + mesAbs(ini)
+  : k > n ? 'terminado · ' + n + ' de ' + n + ' pagas'
+  : 'cuota <b class="cuoK">' + k + ' de ' + n + '</b> este mes · ' + (n - k ? 'faltan ' + (n - k) + ' · <span class="nw">última ' + mesAbs(ini + n - 1) + '</span>' : 'es la última');
+const cuoBar = (n, k) => '<span class="cuobar' + (n > 24 ? ' cont' : '') + '">' + (n > 24
+  ? '<i style="width:' + Math.round(Math.min(Math.max(k, 0), n) / n * 100) + '%"></i>'
+  : Array.from({ length: n }, (_, j) => '<i class="' + (j + 1 < k ? 'ok' : j + 1 === k ? 'hoy' : '') + '"></i>').join('')) + '</span>';
 const numTxt = n => String(n==null?'':n).replace('.', ',');
 
 /* ---------- API ---------- */
@@ -412,9 +429,9 @@ function renderListas(){
   $('cuoCard').classList.toggle('hide', !cuo || !cuo.length);
   if (cuo) {
     const d = new Date(), ahora = d.getFullYear()*12 + d.getMonth();
-    const items = cuo.map((c,i)=>{ const m = /^(\d{4})-(\d{2})/.exec(String(c.mesInicio)); const ini = m ? (+m[1])*12 + (+m[2]-1) : 0; return { c, i, fin: ini + (+c.cuotas||1) - 1 < ahora }; })
+    const items = cuo.map((c,i)=>{ const m = /^(\d{4})-(\d{2})/.exec(String(c.mesInicio)); const ini = m ? (+m[1])*12 + (+m[2]-1) : 0, n = Math.max(1, +c.cuotas||1); return { c, i, ini, n, k: ahora - ini + 1, fin: ini + n - 1 < ahora }; })
       .sort((a,b)=> (a.fin-b.fin) || (a.i-b.i));
-    $('cuoList').innerHTML = items.map(({c,i,fin})=>`<li class="ed ${fin?'fin':''}" data-i="${i}"><span>${esc(c.art)} <small>· ${c.cuotas} cuotas desde ${mesTxt(c.mesInicio)}${/compartido con/i.test(c.notas||'')?' · ½':''}${fin?' · terminado':''}</small></span><b>${fmt(c.montoCuota)}<span class="pen">✎</span></b></li>`).join('');
+    $('cuoList').innerHTML = items.map(({c,i,ini,n,k,fin})=>`<li class="ed cuo ${fin?'fin':''}" data-i="${i}"><span>${esc(c.art)}${/compartido con/i.test(c.notas||'')?' <small>· ½</small>':''}<br><small>${cuoTxt(ini,n,k)}</small>${cuoBar(n,k)}</span><b>${fmt(c.montoCuota)}<span class="pen">✎</span></b></li>`).join('');
     $('cuoList').querySelectorAll('li.ed').forEach(li=>li.onclick=()=>editar('Cuotas', cuo[li.dataset.i]));
   }
 }
