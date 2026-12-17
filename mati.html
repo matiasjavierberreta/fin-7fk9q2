@@ -243,6 +243,8 @@ thead th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppe
 .ult .d b{display:block;font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ult .d small{color:var(--muted);font-size:11.5px}
 .ult .m{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ult .pen{margin-left:8px;color:var(--muted);text-decoration:none;font-weight:400;padding:4px 2px}
+.ult .pen:hover{color:var(--ink)}
 .ult-more{display:block;width:100%;margin-top:10px;font:inherit;font-size:13px;font-weight:600;color:var(--ink2);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:9px;cursor:pointer}
 .ult-more:hover{border-color:var(--axis)}
 
@@ -1428,7 +1430,7 @@ function renderUlt(P,key){
     if(lbl!==last){ h+=`<li class="day">${lbl}</li>`; last=lbl; }
     const col=P.s[Math.max(0,BALDE_ORDER.indexOf(r.balde))];
     const meta=[r.cat, r.balde, r.medio].filter(Boolean).map(escH).join(' · ');
-    h+=`<li class="it"><div class="d"><span class="dotb" style="background:${col}"></span><div><b>${escH(r.desc||r.cat)}</b><small>${meta}</small></div></div><span class="m">${fmt.format(r.monto)}</span></li>`;
+    h+=`<li class="it"><div class="d"><span class="dotb" style="background:${col}"></span><div><b>${escH(r.desc||r.cat)}</b><small>${meta}</small></div></div><span class="m">${fmt.format(r.monto)}${r.dia?`<a class="pen" title="Editar en Cargar" aria-label="Editar" href="cargar.html?u=mati#ed=${encodeURIComponent(JSON.stringify({f:`${anio}-${String(mi+1).padStart(2,'0')}-${String(r.dia).padStart(2,'0')}`,m:r.monto,c:r.cat,d:r.desc||''}))}">✎</a>`:''}</span></li>`;
   }
   $('#ultList').innerHTML = h || '<li class="mini">Todavía no cargaste gastos este mes.</li>';
   const btn=$('#ultMore');
