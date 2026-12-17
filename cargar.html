@@ -46,7 +46,7 @@ h1 button{background:none;border:0;color:var(--ink2);font-size:18px;padding:4px}
 .chip.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 .chip.sm{padding:5px 10px;font-size:13px}
 input.txt,select{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-.row{display:flex;gap:10px}.row>*{flex:1}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
 .mt{margin-top:10px}
 details summary{color:var(--ink2);font-size:14px;list-style:none;cursor:pointer}
 details summary::before{content:"＋ "}
@@ -86,6 +86,14 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
 .btns{display:flex;gap:8px;margin-top:10px}
 .btns button{flex:1;border:0;border-radius:10px;padding:11px;font-size:15px;font-weight:700;background:var(--chip);color:var(--ink)}
 .btns button.pri{background:var(--acc);color:var(--acc-ink)}
+.btns button:disabled{opacity:.45}
+/* pestañas Gasto / Fondo / Inversión */
+#tabs{margin-bottom:12px}
+.list li .neg{color:var(--bad)}
+.saldo{display:flex;justify-content:space-between;align-items:center;padding:6px 0;color:var(--ink);font-size:15px}
+.saldo+.saldo{border-top:1px solid var(--line)}
+.saldo small{display:block;color:var(--ink2);font-size:12px;margin-top:2px}
+.warn{color:var(--warn)}
 </style>
 </head>
 <body>
@@ -103,6 +111,7 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
   <main id="app" class="hide">
     <h1><span id="mes">Cargando…</span><span><a id="dashLink" href="mati.html" aria-label="Ver tablero">📊</a><button id="cfgBtn" aria-label="Configuración">⚙︎</button></span></h1>
     <div class="pend" id="pend"></div>
+    <div class="seg hide" id="tabs"><button data-t="gasto" class="on">Gasto</button><button data-t="fondo">Fondo</button><button data-t="inv">Inversión</button></div>
 
     <section class="card editbar hide" id="editBar">
       <div class="sw"><span id="editTxt" style="font-weight:600">Editando</span><button class="lnk" id="editCancel">Cancelar</button></div>
@@ -114,6 +123,7 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
       <div class="btns"><button id="dupNo">No cargar</button><button class="pri" id="dupSi">Cargar igual</button></div>
     </section>
 
+    <div id="vGasto">
     <section class="card" id="resumen"><div class="res" id="res"></div></section>
 
     <section class="card">
@@ -177,6 +187,62 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
       <p class="lbl">Planes de cuotas · tocá uno para editarlo</p>
       <ul class="list" id="cuoList"></ul>
     </section>
+    </div>
+
+    <!-- Fondo (solo Mati) -->
+    <div id="vFondo" class="hide">
+      <section class="card"><p class="lbl">Saldo de los fondos</p><div id="fSaldos" class="hint">Cargando…</div></section>
+      <section class="card">
+        <div class="seg" id="fTipo"><button data-v="Compra">Compra</button><button data-v="Venta">Venta</button><button data-v="Inicial">Inicial</button></div>
+        <div class="chips" id="fFondos"></div>
+      </section>
+      <section class="card">
+        <div class="amt" id="fAmt"><span id="fMon">US$</span><input id="fMonto" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+        <div class="seg mt" id="fMoneda"><button data-v="USD">USD</button><button data-v="ARS">ARS</button></div>
+        <p class="lbl">De quién</p>
+        <div class="seg" id="fQuien"><button data-v="Mati">Mati</button><button data-v="Agos">Agos</button><button data-v="Los dos">Los dos</button></div>
+        <div class="row hide" id="fDos"><div><p class="lbl">Mati</p><input id="fMati" class="txt" inputmode="decimal" autocomplete="off"></div><div><p class="lbl">Agos</p><input id="fAgos" class="txt" inputmode="decimal" autocomplete="off"></div></div>
+        <p class="hint" id="fHint"></p>
+      </section>
+      <section class="card">
+        <p class="lbl">Fecha</p><input id="fFecha" class="txt" type="date">
+        <p class="lbl mt">Comentario</p><input id="fCom" class="txt" autocomplete="off" placeholder="Compra usd tranquilidad">
+      </section>
+      <section class="card"><p class="lbl">Últimos movimientos · tocá uno para editarlo</p><ul class="list" id="fList"></ul></section>
+    </div>
+
+    <!-- Inversión (solo Mati) -->
+    <div id="vInv" class="hide">
+      <section class="card">
+        <div class="seg" id="iTipo"><button data-v="Compra">Compra</button><button data-v="Venta">Venta</button><button data-v="Split">Split</button></div>
+        <div class="row"><div><p class="lbl">Activo</p><input id="iAct" class="txt" list="iActs" autocomplete="off" autocapitalize="characters" placeholder="SPY"></div><div><p class="lbl">Clase</p><input id="iClase" class="txt" list="iClases" autocomplete="off" placeholder="Cedear"></div></div>
+        <datalist id="iActs"></datalist><datalist id="iClases"></datalist>
+        <p class="hint" id="iTen"></p>
+      </section>
+      <section class="card" id="iNumCard">
+        <div class="row"><div><p class="lbl">Nominales</p><input id="iNom" class="txt" inputmode="decimal" autocomplete="off"></div><div><p class="lbl">Precio (ARS)</p><input id="iPre" class="txt" inputmode="decimal" autocomplete="off"></div></div>
+        <p class="hint" id="iTot"></p>
+      </section>
+      <section class="card">
+        <p class="lbl" id="iQuienLbl">De quién</p>
+        <div class="seg" id="iQuien"><button data-v="Mati">Mati</button><button data-v="Agos">Agos</button><button data-v="Los dos">Los dos</button></div>
+        <div class="chips hide" id="iSplitX" style="margin-bottom:10px"><button class="chip sm" data-x="2">x2</button><button class="chip sm" data-x="3">x3</button><button class="chip sm" data-x="4">x4</button><button class="chip sm" data-x="5">x5</button><button class="chip sm" data-x="10">x10</button></div>
+        <div class="row hide" id="iDos"><div><p class="lbl" id="iMatiLbl">Mati</p><input id="iMati" class="txt" inputmode="decimal" autocomplete="off"></div><div><p class="lbl" id="iAgosLbl">Agos</p><input id="iAgos" class="txt" inputmode="decimal" autocomplete="off"></div></div>
+        <p class="hint" id="iHint"></p>
+      </section>
+      <section class="card">
+        <p class="lbl">Fecha</p><input id="iFecha" class="txt" type="date">
+        <p class="lbl mt">Comentario</p><input id="iCom" class="txt" autocomplete="off">
+      </section>
+      <section class="card"><p class="lbl">Últimas operaciones · tocá una para editarla</p><ul class="list" id="iList"></ul></section>
+      <section class="card" id="zCard">
+        <div class="sw"><p class="lbl" style="margin:0">Cierre del mes BALANZ (USD de la cuenta)</p><button class="lnk hide" id="zCancel">Cancelar</button></div>
+        <div class="row mt"><div><p class="lbl">Mes</p><input id="zMes" class="txt" type="month"></div><div><p class="lbl">Valor USD</p><input id="zVal" class="txt" inputmode="decimal" autocomplete="off"></div></div>
+        <p class="hint" id="zHint"></p>
+        <div class="btns"><button id="zBorrar" class="hide">Borrar</button><button class="pri" id="zOk" disabled>Guardar cierre</button></div>
+        <ul class="list mt" id="zList"></ul>
+      </section>
+    </div>
   </main>
 </div>
 
@@ -270,6 +336,7 @@ function render(){
   $('sugs').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{ $('desc').value=el.textContent; validar(); });
   pills('medios', cfg.medios, 'medio'); pills('quien', cfg.quien, 'quien');
   $('otroNom2').textContent = otro;
+  $('tabs').classList.toggle('hide', yo !== 'Mati');   // Fondos e Inversiones los carga solo Mati
   renderListas();
   validar();
 }
@@ -323,7 +390,8 @@ function renderResumen(r){
 function setFv(v){ st.fv=v; $('fv').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v===v)); }
 $('fv').querySelectorAll('button').forEach(b=>b.onclick=()=>setFv(b.dataset.v));
 
-function validar(){
+function validar(){ return tab === 'fondo' ? validarFondo() : tab === 'inv' ? validarInv() : validarGasto(); }
+function validarGasto(){
   const m = parseMonto($('monto').value);
   const comun = st.quien === 'Comun' && !ed;     // al editar no se vuelve a dividir
   $('divBox').classList.toggle('hide', !comun);
@@ -346,6 +414,8 @@ $('enCuotas').onchange = () => { $('cuotasBox').classList.toggle('hide', !$('enC
 
 /* ---------- guardar ---------- */
 $('guardar').onclick = () => {
+  if (tab === 'fondo') return guardarFondo();
+  if (tab === 'inv') return guardarInv();
   if (ed) return guardarEdicion();
   const m = parseMonto($('monto').value), enC = $('enCuotas').checked;
   const dividir = st.quien === 'Comun' && $('dividir').checked;
@@ -428,7 +498,8 @@ function modoEdicion(on){
   $('fechaRow').classList.toggle('hide', cuo);
   $('guardar').textContent = on ? 'Guardar cambios' : 'Guardar';
 }
-function salirEdicion(){ ed = null; modoEdicion(false); limpiar(); }
+function salirEdicion(){ const fiEd = ed && FI_HOJAS.includes(ed.hoja); ed = null; modoEdicion(false); if (fiEd) limpiarFI(); else limpiar(); }
+const refrescar = () => tab === 'gasto' ? cargarListas() : cargarFI();
 $('editCancel').onclick = salirEdicion;
 
 async function guardarEdicion(){
@@ -460,23 +531,328 @@ $('borrar').onclick = async () => {
   $('borrar').disabled = true;
   try {
     const j = await api({ action:'borrar', hoja:e.hoja, fila:e.fila, huella:e.huella, otro });
-    if (j.conflicto) { toast('Cambió en la planilla mientras lo tenías abierto. Abrilo de nuevo.'); salirEdicion(); cargarListas(); return; }
+    if (j.conflicto) { toast('Cambió en la planilla mientras lo tenías abierto. Abrilo de nuevo.'); salirEdicion(); refrescar(); return; }
     if (j.resumen) { cfg.resumen = j.resumen; }
     last = (j.bit && !j.filaOtro) ? { bit:j.bit } : null;
     toast(j.avisoOtro ? 'Borrado de tu planilla. ' + j.avisoOtro : (j.filaOtro ? 'Borrado de las dos planillas' : 'Borrado'), !!last);
-    salirEdicion(); cargarListas();
+    salirEdicion(); refrescar();
   } catch(err) {
     toast(err instanceof TypeError ? 'Sin conexión: no se borró' : 'Error: ' + err.message);
   } finally { $('borrar').disabled = false; }
 };
+
+/* ---------- Fondo e Inversión (solo Mati) ---------- */
+const FI_HOJAS = ['Fondos', 'Inversiones'];
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+let tab = 'gasto';
+let fi = LS.get('fi', null);              // última lectura de Fondos / Inversiones / BALANZ (para abrir offline)
+const fq = { tipo:'Compra', fondo:'Tranquilidad', moneda:'USD', quien:'Mati' };
+const iq = { tipo:'Compra', quien:'Mati' };
+let zEd = null;                           // cierre BALANZ que se está editando: {fila, huella, it}
+const fmtN = n => (Math.round((+n||0)*100)/100).toLocaleString('es-AR');
+const fmtU = (n, mon) => (mon === 'ARS' ? '$' : 'US$') + ' ' + (Math.round((+n||0)*100)/100).toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const fechaTxt = f => /^\d{4}-\d{2}-\d{2}/.test(String(f)) ? ddmm(f) + '/' + String(f).slice(2,4) : String(f||'');
+const nuevoId = () => 'w-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+const nv = id => { const v = parseMonto($(id).value); return isNaN(v) ? 0 : v; };
+
+function setTab(t){
+  if (ed) salirEdicion();
+  tab = t;
+  $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $('vGasto').classList.toggle('hide', t !== 'gasto');
+  $('vFondo').classList.toggle('hide', t !== 'fondo');
+  $('vInv').classList.toggle('hide', t !== 'inv');
+  $('dupBox').classList.add('hide');
+  document.title = t === 'fondo' ? 'Cargar fondo' : t === 'inv' ? 'Cargar inversión' : 'Cargar gasto';
+  if (t !== 'gasto') { renderFI(); cargarFI(); }
+  validar(); window.scrollTo({top:0});
+}
+$('tabs').querySelectorAll('button').forEach(b => b.onclick = () => setTab(b.dataset.t));
+function seg(id, obj, key, after){
+  $(id).querySelectorAll('button').forEach(b => {
+    b.classList.toggle('on', b.dataset.v === obj[key]);
+    b.onclick = () => { obj[key] = b.dataset.v; seg(id, obj, key, after); if (after) after(); validar(); };
+  });
+}
+
+async function cargarFI(){
+  try {
+    const [f, i, z] = await Promise.all([
+      api({ action:'listar', hoja:'Fondos', limite:10 }),
+      api({ action:'listar', hoja:'Inversiones', limite:10 }),
+      api({ action:'listar', hoja:'BALANZ', limite:6 })
+    ]);
+    fi = { fondos:f.items||[], saldos:f.saldos||{}, inv:i.items||[], ten:i.tenencias||{}, listas:i.listas||null, cierres:z.items||[] };
+    LS.set('fi', fi);
+    if (!ed) renderFI(); else renderListasFI();
+  } catch(e) { if (!fi) $('fSaldos').textContent = e instanceof TypeError ? 'Sin conexión' : 'No pude leer: ' + e.message; }
+}
+
+function renderFI(){
+  const L = (fi && fi.listas) || {};
+  // Fondo
+  const fondos = (L.fondos && L.fondos.length) ? L.fondos : ['Tranquilidad', 'Vacaciones'];
+  $('fFondos').innerHTML = fondos.map(f => '<button class="chip ' + (f === fq.fondo ? 'on' : '') + '">' + esc(f) + '</button>').join('');
+  $('fFondos').querySelectorAll('.chip').forEach(el => el.onclick = () => { fq.fondo = el.textContent; renderFI(); validar(); });
+  seg('fTipo', fq, 'tipo'); seg('fMoneda', fq, 'moneda', () => $('fMon').textContent = fq.moneda === 'ARS' ? '$' : 'US$');
+  seg('fQuien', fq, 'quien', () => { $('fDos').classList.toggle('hide', fq.quien !== 'Los dos'); $('fAmt').classList.toggle('hide', fq.quien === 'Los dos'); });
+  $('fDos').classList.toggle('hide', fq.quien !== 'Los dos'); $('fAmt').classList.toggle('hide', fq.quien === 'Los dos');
+  const S = (fi && fi.saldos) || null;
+  $('fSaldos').innerHTML = S ? Object.keys(S).map(k => { const s = S[k]; return '<div class="saldo"><span><b>' + esc(k) + '</b><small>Mati ' + fmtU(s.mati, s.moneda) + ' · Agos ' + fmtU(s.agos, s.moneda) + '</small></span><b>' + fmtU(s.mati + s.agos, s.moneda) + '</b></div>'; }).join('') : 'Cargando…';
+  // Inversión
+  seg('iTipo', iq, 'tipo', () => modoSplit());
+  seg('iQuien', iq, 'quien', () => modoSplit());
+  $('iActs').innerHTML = Object.keys(L.activos || {}).map(a => '<option value="' + esc(a) + '">').join('');
+  $('iClases').innerHTML = (L.clases || ['Cedear', 'ON']).map(c => '<option value="' + esc(c) + '">').join('');
+  modoSplit();
+  renderListasFI();
+}
+function modoSplit(){
+  const sp = iq.tipo === 'Split';
+  $('iNumCard').classList.toggle('hide', sp);
+  $('iQuien').classList.toggle('hide', sp);
+  $('iSplitX').classList.toggle('hide', !sp);
+  $('iDos').classList.toggle('hide', !sp && iq.quien !== 'Los dos');
+  $('iQuienLbl').textContent = sp ? 'Nominales de cada uno después del split' : 'De quién';
+  $('iMatiLbl').textContent = 'Mati'; $('iAgosLbl').textContent = 'Agos';
+}
+$('iSplitX').querySelectorAll('.chip').forEach(el => el.onclick = () => {
+  const t = tenAct(); if (!t) { toast('No encuentro la tenencia de ese activo'); return; }
+  const x = +el.dataset.x; $('iMati').value = numTxt(t.mati * x); $('iAgos').value = numTxt(t.agos * x); validar();
+});
+const tenAct = () => { const a = $('iAct').value.trim().toUpperCase(); return (fi && fi.ten && fi.ten[a]) || null; };
+function renderListasFI(){
+  if (!fi) return;
+  $('fList').innerHTML = fi.fondos.map((r, i) => {
+    const neg = (+r.agos + +r.mati) < 0, quien = (+r.agos && +r.mati) ? 'los dos' : (+r.mati ? 'Mati' : 'Agos');
+    return '<li class="ed" data-i="' + i + '"><span>' + esc(r.tipo) + ' ' + esc(r.fondo) + ' <small>· ' + quien + ' · ' + esc(fechaTxt(r.fecha)) + '</small></span><b class="' + (neg ? 'neg' : '') + '">' + fmtU(+r.agos + +r.mati, r.moneda) + '<span class="pen">✎</span></b></li>';
+  }).join('') || '<li><small>Nada todavía</small></li>';
+  $('fList').querySelectorAll('li.ed').forEach(li => li.onclick = () => editarFI('Fondos', fi.fondos[li.dataset.i]));
+  $('iList').innerHTML = fi.inv.map((r, i) => {
+    const quien = (+r.agos && +r.mati) ? 'los dos' : (+r.mati ? 'Mati' : 'Agos');
+    const der = normTipo(r.tipo) === 'Split' ? fmtN(r.nominales) + ' nom.' : fmt(r.nominales * r.precio);
+    return '<li class="ed" data-i="' + i + '"><span>' + esc(r.tipo) + ' ' + esc(r.activo) + ' <small>· ' + fmtN(r.nominales) + ' nom. · ' + quien + ' · ' + esc(fechaTxt(r.fecha)) + '</small></span><b class="' + (+r.nominales < 0 ? 'neg' : '') + '">' + der + '<span class="pen">✎</span></b></li>';
+  }).join('') || '<li><small>Nada todavía</small></li>';
+  $('iList').querySelectorAll('li.ed').forEach(li => li.onclick = () => editarFI('Inversiones', fi.inv[li.dataset.i]));
+  $('zList').innerHTML = fi.cierres.map((c, i) => '<li class="ed" data-i="' + i + '"><span>' + esc(c.mes) + ' ' + esc(c.anio) + '</span><b>' + fmtU(c.valor) + '<span class="pen">✎</span></b></li>').join('') || '<li><small>Sin cierres</small></li>';
+  $('zList').querySelectorAll('li.ed').forEach(li => li.onclick = () => editarCierre(fi.cierres[li.dataset.i]));
+  if (!zEd && !$('zVal').value) $('zMes').value = mesProxCierre();   // sugiere el mes que sigue al último cierre
+  validarCierre();
+}
+const normTipo = t => { const x = String(t||'').trim().toLowerCase(); return x === 'venta' ? 'Venta' : x === 'split' ? 'Split' : x === 'compra' ? 'Compra' : x === 'inicial' ? 'Inicial' : String(t||'').trim(); };
+function mesProxCierre(){
+  const c = fi && fi.cierres && fi.cierres[0]; if (!c) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+  let m = MESES.indexOf(c.mes) + 1, y = +c.anio; if (m > 11) { m = 0; y++; }
+  return y + '-' + String(m + 1).padStart(2, '0');
+}
+
+// --- formularios ---
+function datosFondo(){
+  let mati = 0, agos = 0;
+  if (fq.quien === 'Los dos') { mati = nv('fMati'); agos = nv('fAgos'); }
+  else if (fq.quien === 'Mati') mati = nv('fMonto'); else agos = nv('fMonto');
+  return { fecha: $('fFecha').value || (ed && ed.it.fecha) || hoy(), tipo: fq.tipo, fondo: fq.fondo, moneda: fq.moneda, agos, mati, coment: $('fCom').value.trim() };
+}
+function validarFondo(){
+  const d = datosFondo(), tot = d.agos + d.mati;
+  let h = '';
+  if (fq.quien === 'Los dos' && tot > 0) h = 'Total ' + fmtU(tot, d.moneda);
+  if (d.tipo === 'Venta' && fi && fi.saldos && fi.saldos[d.fondo]) {
+    const s = fi.saldos[d.fondo], ea = ed ? Math.abs(+ed.it.agos || 0) : 0, em = ed ? Math.abs(+ed.it.mati || 0) : 0;
+    if (d.mati > s.mati + em + 0.005 || d.agos > s.agos + ea + 0.005) h += (h ? ' · ' : '') + '<span class="warn">Saca más de lo que hay en ' + esc(d.fondo) + '</span>';
+  }
+  $('fHint').innerHTML = h;
+  $('guardar').disabled = !(tot > 0 && d.fondo && d.tipo);
+}
+['fMonto','fMati','fAgos'].forEach(id => $(id).addEventListener('input', validar));
+function datosInv(){
+  const t = iq.tipo, d = { fecha: $('iFecha').value || (ed && ed.it.fecha) || hoy(), tipo: t, activo: $('iAct').value.trim().toUpperCase(), clase: $('iClase').value.trim(), coment: $('iCom').value.trim() };
+  if (t === 'Split') { d.agos = nv('iAgos'); d.mati = nv('iMati'); return d; }
+  d.nominales = nv('iNom'); d.precio = nv('iPre');
+  if (iq.quien === 'Los dos') { d.agos = nv('iAgos'); d.mati = nv('iMati'); }
+  else if (iq.quien === 'Mati') { d.mati = d.nominales; d.agos = 0; } else { d.agos = d.nominales; d.mati = 0; }
+  return d;
+}
+function validarInv(){
+  const d = datosInv(), t = tenAct(), L = (fi && fi.listas) || {};
+  if (d.activo && !$('iClase').value && L.activos && L.activos[d.activo]) $('iClase').value = L.activos[d.activo];
+  $('iTen').innerHTML = t ? 'Hoy: Mati ' + fmtN(t.mati) + ' · Agos ' + fmtN(t.agos) + ' · total ' + fmtN(t.total) + ' nominales' : (d.activo ? 'Activo nuevo' : '');
+  let ok = !!(d.activo && d.clase), h = '';
+  if (d.tipo === 'Split') {
+    ok = ok && d.agos + d.mati > 0 && !!t;
+    if (t && d.agos + d.mati > 0) h = 'Suma ' + fmtN(d.agos + d.mati - t.total) + ' nominales (de ' + fmtN(t.total) + ' a ' + fmtN(d.agos + d.mati) + ')';
+    if (!t && d.activo) h = '<span class="warn">Para un split el activo tiene que estar en la cartera</span>';
+    $('iTot').textContent = '';
+  } else {
+    const tot = d.nominales * d.precio;
+    $('iTot').textContent = tot > 0 ? 'Total ' + fmt(tot) : '';
+    ok = ok && d.nominales > 0 && d.precio > 0;
+    if (iq.quien === 'Los dos') {
+      const s = d.agos + d.mati;
+      if (Math.abs(s - d.nominales) > 0.001) { ok = false; h = 'Mati + Agos tiene que dar ' + fmtN(d.nominales) + ' (ahora ' + fmtN(s) + ')'; }
+    }
+    if (d.tipo === 'Venta' && d.nominales > 0) {
+      const prev = ed ? Math.abs(+ed.it.nominales || 0) : 0;
+      if (!t || d.nominales > t.total + prev + 0.001) h += (h ? ' · ' : '') + '<span class="warn">Vendés más de lo que figura</span>';
+    }
+  }
+  $('iHint').innerHTML = h;
+  $('guardar').disabled = !ok;
+}
+['iNom','iPre','iMati','iAgos','iAct','iClase'].forEach(id => $(id).addEventListener('input', validar));
+
+function limpiarFI(){
+  ['fMonto','fMati','fAgos','fCom','iNom','iPre','iMati','iAgos','iCom','iAct','iClase'].forEach(id => $(id).value = '');
+  $('fFecha').value = hoy(); $('iFecha').value = hoy();
+  fq.tipo = 'Compra'; fq.quien = 'Mati'; fq.moneda = 'USD'; $('fMon').textContent = 'US$'; iq.tipo = 'Compra'; iq.quien = 'Mati';
+  renderFI(); validar(); window.scrollTo({top:0,behavior:'smooth'});
+}
+
+async function guardarFondo(){ return guardarFI('Fondos', datosFondo(), d => (d.tipo === 'Venta' ? 'Venta de ' : '') + fmtU(d.agos + d.mati, d.moneda) + ' en ' + d.fondo); }
+async function guardarInv(){ return guardarFI('Inversiones', datosInv(), d => d.tipo + ' ' + d.activo + (d.tipo === 'Split' ? '' : ' · ' + fmtN(d.nominales) + ' nom.')); }
+async function guardarFI(hoja, d, msg, forzar){
+  if (ed) return guardarEdicionFI(hoja, d);
+  const body = { action:'agregar', hoja, id: nuevoId(), datos: d };
+  if (forzar) body.forzar = true;
+  $('guardar').disabled = true; $('guardar').textContent = 'Guardando…'; $('dupBox').classList.add('hide');
+  try {
+    const j = await api(body);
+    if (j.duplicado) { mostrarDupFI(hoja, d, msg, j.parecido); return; }
+    last = j.bit ? { bit: j.bit } : null;
+    const av = (j.avisos || []).join(' · ');
+    toast(j.repetido ? 'Ya estaba cargado (no se duplicó)' : msg(d) + (av ? '. Ojo: ' + av : ''), !!last && !j.repetido);
+    limpiarFI(); cargarFI();
+  } catch(e) {
+    if (e instanceof TypeError) { body.forzar = true; encolar(body); toast('Sin conexión: quedó pendiente, se envía solo'); limpiarFI(); }
+    else toast('Error: ' + e.message);
+  } finally { $('guardar').textContent = ed ? 'Guardar cambios' : 'Guardar'; validar(); }
+}
+function mostrarDupFI(hoja, d, msg, p){
+  p = p || {};
+  const que = hoja === 'Fondos' ? fmtU(+p.agos + +p.mati, p.moneda) + ' en ' + p.fondo + ' el ' + fechaTxt(p.fecha) : p.tipo + ' de ' + fmtN(p.nominales) + ' ' + p.activo + ' el ' + fechaTxt(p.fecha);
+  $('dupTxt').textContent = 'Ya hay uno igual: ' + que + '. ¿Lo cargo igual?';
+  $('dupBox').classList.remove('hide'); window.scrollTo({top:0,behavior:'smooth'});
+  $('dupSi').onclick = () => { $('dupBox').classList.add('hide'); guardarFI(hoja, d, msg, true); };
+  $('dupNo').onclick = () => { $('dupBox').classList.add('hide'); toast('No se cargó'); };
+}
+
+function editarFI(hoja, it){
+  if (!navigator.onLine) { toast('Sin conexión: para editar hace falta internet'); return; }
+  $('dupBox').classList.add('hide');
+  ed = { hoja, fila: it.fila, huella: it.huella, it };
+  const a = Math.abs(+it.agos || 0), m = Math.abs(+it.mati || 0);
+  const quien = a && m ? 'Los dos' : (m ? 'Mati' : 'Agos');
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(String(it.fecha));
+  if (hoja === 'Fondos') {
+    fq.tipo = normTipo(it.tipo); fq.fondo = String(it.fondo).trim(); fq.moneda = String(it.moneda || 'USD').trim().toUpperCase(); fq.quien = quien;
+    $('fMon').textContent = fq.moneda === 'ARS' ? '$' : 'US$';
+    $('fMonto').value = numTxt(a + m); $('fMati').value = numTxt(m); $('fAgos').value = numTxt(a);
+    $('fFecha').value = iso ? it.fecha : ''; $('fCom').value = it.coment || '';
+    $('editTxt').textContent = 'Editando: ' + it.tipo + ' ' + it.fondo + ' · ' + fechaTxt(it.fecha);
+  } else {
+    iq.tipo = normTipo(it.tipo); iq.quien = quien;
+    $('iAct').value = it.activo; $('iClase').value = String(it.clase || '').trim();
+    $('iNom').value = numTxt(Math.abs(+it.nominales || 0)); $('iPre').value = numTxt(it.precio);
+    $('iMati').value = numTxt(m); $('iAgos').value = numTxt(a);
+    $('iFecha').value = iso ? it.fecha : ''; $('iCom').value = it.coment || '';
+    $('editTxt').textContent = 'Editando: ' + it.tipo + ' ' + it.activo + ' · ' + fechaTxt(it.fecha);
+  }
+  $('otroBox').classList.add('hide');
+  modoEdicion(true); renderFI();
+  ed.orig = hoja === 'Fondos' ? datosFondo() : datosInv();    // para mandar solo lo que cambió
+  validar(); window.scrollTo({top:0,behavior:'smooth'});
+}
+async function guardarEdicionFI(hoja, d){
+  const e = ed, datos = {};
+  Object.keys(d).forEach(k => { if (String(d[k]) !== String(e.orig[k])) datos[k] = d[k]; });
+  // los montos van juntos: así el script recalcula el signo con el tipo
+  ['agos','mati','nominales','tipo'].forEach(k => { if (Object.keys(datos).some(x => ['agos','mati','nominales','tipo'].includes(x)) && d[k] !== undefined) datos[k] = d[k]; });
+  if (!Object.keys(datos).length) { toast('No cambiaste nada'); return; }
+  $('guardar').disabled = true; $('guardar').textContent = 'Guardando…';
+  try {
+    const j = await api({ action:'editar', hoja, fila:e.fila, huella:e.huella, datos });
+    if (j.conflicto) { toast('Cambió en la planilla mientras lo tenías abierto. Abrilo de nuevo.'); salirEdicion(); cargarFI(); return; }
+    last = j.bit ? { bit:j.bit } : null;
+    const av = (j.avisos || []).join(' · ');
+    toast('Cambios guardados' + (av ? '. Ojo: ' + av : ''), !!last);
+    salirEdicion(); cargarFI();
+  } catch(err) {
+    toast(err instanceof TypeError ? 'Sin conexión: el cambio no se guardó' : 'Error: ' + err.message);
+  } finally { if (ed) $('guardar').textContent = 'Guardar cambios'; validar(); }
+}
+
+// --- cierre BALANZ ---
+function datosCierre(){ const m = /^(\d{4})-(\d{2})$/.exec($('zMes').value); return m ? { valor: nv('zVal'), mes: MESES[+m[2] - 1], anio: +m[1] } : null; }
+function validarCierre(){
+  const d = datosCierre();
+  $('zOk').disabled = !(d && d.valor > 0);
+  let h = '';
+  if (d && d.valor > 0 && fi && fi.cierres) {
+    const ant = fi.cierres.find(c => (+c.anio) * 12 + MESES.indexOf(c.mes) < d.anio * 12 + MESES.indexOf(d.mes));
+    if (ant && ant.valor > 0) { const p = Math.round((d.valor / ant.valor - 1) * 100); h = (p >= 0 ? '+' : '') + p + ' % contra ' + ant.mes + (Math.abs(p) > 25 ? ' <span class="warn">(¿seguro?)</span>' : ''); }
+  }
+  $('zHint').innerHTML = h;
+}
+['zMes','zVal'].forEach(id => $(id).addEventListener('input', () => { if (zEd && zEd.confirmar) { zEd = null; $('zOk').textContent = 'Guardar cierre'; } validarCierre(); }));
+function editarCierre(c){
+  zEd = { fila: c.fila, huella: c.huella, it: c };
+  $('zMes').value = c.anio + '-' + String(MESES.indexOf(c.mes) + 1).padStart(2, '0'); $('zVal').value = numTxt(c.valor);
+  $('zOk').textContent = 'Guardar cambio'; $('zCancel').classList.remove('hide'); $('zBorrar').classList.remove('hide'); zArmar(false);
+  validarCierre(); $('zCard').scrollIntoView({behavior:'smooth'});
+}
+function salirCierre(){ zEd = null; $('zVal').value = ''; $('zMes').value = mesProxCierre(); $('zOk').textContent = 'Guardar cierre'; $('zCancel').classList.add('hide'); $('zBorrar').classList.add('hide'); validarCierre(); }
+$('zCancel').onclick = salirCierre;
+$('zOk').onclick = async () => {
+  const d = datosCierre(); if (!d) return;
+  $('zOk').disabled = true;
+  try {
+    let j;
+    if (zEd) {
+      zEd.confirmar = false;
+      const datos = {}; ['valor','mes','anio'].forEach(k => { if (String(d[k]) !== String(zEd.it[k])) datos[k] = d[k]; });
+      if (!Object.keys(datos).length) { toast('No cambiaste nada'); return; }
+      j = await api({ action:'editar', hoja:'BALANZ', fila:zEd.fila, huella:zEd.huella, datos });
+      if (j.conflicto) { toast('Cambió en la planilla mientras lo tenías abierto. Abrilo de nuevo.'); salirCierre(); cargarFI(); return; }
+    } else {
+      j = await api({ action:'agregar', hoja:'BALANZ', datos:d });
+      if (j.existe) {   // ya hay cierre de ese mes: se ofrece cambiarlo
+        zEd = { fila:j.actual.fila, huella:j.actual.huella, it:j.actual, confirmar:true };
+        $('zBorrar').classList.add('hide');
+        $('zHint').innerHTML = '<span class="warn">Ya hay un cierre de ' + esc(d.mes) + ' ' + d.anio + ': ' + fmtU(j.actual.valor) + '. ¿Lo cambiás por ' + fmtU(d.valor) + '?</span>';
+        $('zOk').textContent = 'Sí, cambiarlo'; $('zCancel').classList.remove('hide');
+        return;
+      }
+    }
+    last = j.bit ? { bit:j.bit } : null;
+    const av = (j.avisos || []).join(' · ');
+    toast('Cierre de ' + d.mes + ' ' + d.anio + ': ' + fmtU(d.valor) + (av ? '. Ojo: ' + av : ''), !!last);
+    salirCierre(); cargarFI();
+  } catch(e) { toast(e instanceof TypeError ? 'Sin conexión: no se guardó' : 'Error: ' + e.message); }
+  finally { if (zEd && zEd.confirmar) $('zOk').disabled = false; else validarCierre(); }
+};
+let zT;
+function zArmar(on){ $('zBorrar').dataset.armado = on ? '1' : ''; $('zBorrar').textContent = on ? '¿Seguro?' : 'Borrar'; clearTimeout(zT); if (on) zT = setTimeout(() => zArmar(false), 4000); }
+$('zBorrar').onclick = async () => {
+  if (!zEd || zEd.confirmar) return;
+  if (!$('zBorrar').dataset.armado) { zArmar(true); return; }
+  zArmar(false);
+  try {
+    const j = await api({ action:'borrar', hoja:'BALANZ', fila:zEd.fila, huella:zEd.huella });
+    if (j.conflicto) { toast('Cambió en la planilla mientras lo tenías abierto. Abrilo de nuevo.'); }
+    else { last = j.bit ? { bit:j.bit } : null; toast('Cierre borrado', !!last); }
+    salirCierre(); cargarFI();
+  } catch(e) { toast(e instanceof TypeError ? 'Sin conexión: no se borró' : 'Error: ' + e.message); }
+};
+$('fFecha').value = hoy(); $('iFecha').value = hoy();
+if (fi) renderFI();
 
 /* ---------- deshacer ---------- */
 $('tUndo').onclick = async () => {
   if (!last) return; const l = last; last = null; hideToast();
   try {
     const j = l.bit ? await api({ action:'deshacerCambio', bit:l.bit }) : await api({ action:'deshacer', ...l });
-    cfg.resumen = j.resumen; if (l.hoja === 'Movimientos' && cfg.recientes) cfg.recientes.shift();
-    render(); toast('Deshecho'); cargarListas();
+    if (j.resumen) cfg.resumen = j.resumen; if (l.hoja === 'Movimientos' && cfg.recientes) cfg.recientes.shift();
+    render(); toast('Deshecho'); refrescar();
   }
   catch(e){ toast('No se pudo deshacer: '+e.message); }
 };
@@ -492,7 +868,7 @@ function encolar(b){ const q=LS.get('cola',[]); q.push(b); LS.set('cola',q); mos
 function mostrarCola(){ const n=LS.get('cola',[]).length; $('pend').style.display=n?'block':'none'; $('pend').textContent=`${n} pendiente${n>1?'s':''} de enviar`; }
 async function vaciarCola(){
   let q = LS.get('cola',[]); if(!q.length) return;
-  while(q.length){ try{ const j=await api(q[0]); cfg.resumen=j.resumen; q.shift(); LS.set('cola',q); } catch(e){ break; } }
+  while(q.length){ try{ const j=await api(q[0]); if (j.resumen) cfg.resumen=j.resumen; q.shift(); LS.set('cola',q); } catch(e){ break; } }
   mostrarCola();
 }
 window.addEventListener('online', ()=>vaciarCola().then(cargarConfig).catch(()=>{}));
