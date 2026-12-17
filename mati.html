@@ -245,6 +245,46 @@ thead th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppe
 .ult .m{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ult-more{display:block;width:100%;margin-top:10px;font:inherit;font-size:13px;font-weight:600;color:var(--ink2);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:9px;cursor:pointer}
 .ult-more:hover{border-color:var(--axis)}
+
+/* ===== v3: pestañas Hoy / Revisión ===== */
+.tabs{display:inline-flex;gap:3px;margin-top:18px;background:color-mix(in srgb,var(--muted) 14%,transparent);padding:4px;border-radius:12px}
+.tabs button{font:inherit;font-size:14px;border:0;background:transparent;color:var(--ink2);padding:8px 16px;border-radius:9px;cursor:pointer;min-height:38px}
+.tabs button.on{background:var(--surface-2);color:var(--ink);font-weight:650;box-shadow:var(--shadow)}
+#tabRev>.sec:first-child{margin-top:22px}
+/* casa: barrita contra el mes típico */
+.mini-track{position:relative;height:6px;background:color-mix(in srgb,var(--muted) 16%,transparent);border-radius:4px;margin-top:6px}
+.mini-track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.mini-track .mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.7;border-radius:1px}
+.chip.info-chip{background:color-mix(in srgb,var(--muted) 16%,transparent);color:var(--ink2)}
+/* dónde + últimos lado a lado */
+.split-ult{align-items:start}
+.ult-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.ult-h h3{margin:0}
+
+.ult-filtro{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;background:color-mix(in srgb,var(--s1) 12%,transparent);border-radius:10px;padding:7px 10px;margin-bottom:10px}
+.ult-filtro button{font:inherit;font-size:12px;border:0;background:transparent;color:var(--s1);cursor:pointer;font-weight:600}
+/* tabla del año */
+.anio-wrap{overflow-x:auto}
+.anio-tbl td,.anio-tbl th{padding:9px 10px;white-space:nowrap}
+.anio-tbl tbody tr:hover{background:color-mix(in srgb,var(--muted) 8%,transparent)}
+.anio-tbl tr.cur td{font-weight:700}
+.anio-tbl tfoot td{border-top:2px solid var(--border);border-bottom:0;font-weight:700}
+.anio-tbl .bar{display:inline-block;vertical-align:middle;height:8px;border-radius:4px;margin-left:8px;background:var(--s3)}
+.anio-tbl .neg{color:var(--crit)} .anio-tbl .pos{color:var(--goodink)} .anio-tbl .dim{color:var(--muted)}
+.anio-tbl td.tasa.ok{color:var(--goodink)} .anio-tbl td.tasa.low{color:var(--serious)}
+@media(max-width:700px){
+  .tabs{display:none}                 /* en mobile se cambia desde la barra de abajo */
+  .cargar-mob{display:none!important} /* "Cargar" ya está en la barra de abajo */
+  .cwrap.h260{height:200px}.cwrap.h300{height:220px}.cwrap.h340{height:240px}
+  .anio-tbl .hide-m{display:none}
+  .anio-tbl td,.anio-tbl th{padding:8px 5px;font-size:12px}
+  #secAnio .card{padding:14px 10px}
+  .bnav a.on{color:var(--s1);font-weight:700}
+  .bnav a.bnav-cargar{color:#fff;background:var(--s3);border-radius:14px;margin:-2px 0;font-weight:700}
+  .casa-tiles{grid-template-columns:repeat(2,1fr);gap:10px}
+  .casa-tile{padding:14px}
+  .casa-tile .v{font-size:19px}
+}
 </style>
 </head>
 <body>
@@ -301,6 +341,14 @@ thead th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppe
 
     <div id="demoBanner" class="banner hide">🧪 Estás viendo <b>datos de demostración</b>. Conectá tu clave para ver tus números reales.</div>
 
+    <div class="tabs" id="tabs" role="tablist" aria-label="Vista">
+      <button type="button" role="tab" data-tab="hoy">Hoy</button>
+      <button type="button" role="tab" data-tab="rev">Revisión del mes</button>
+    </div>
+
+    <!-- ===================== HOY (lo del día a día) ===================== -->
+    <div id="tabHoy" class="tab">
+
     <!-- HERO: lo libre del mes -->
     <div class="sec" id="secMes" style="margin-top:22px">
       <div class="card hero" id="hero"></div>
@@ -331,58 +379,33 @@ thead th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppe
       <div class="casa-tiles" id="casaTiles"></div>
     </div>
 
-    <!-- AÑO + DONDE MAS -->
-    <div class="sec" id="secAnio">
-      <div class="grid g2">
-        <div class="card">
-          <h3>Cómo vengo en el año</h3>
-          <p class="sub">Gasto por balde (barras) e ingreso (línea) · <span id="evoYear"></span></p>
-          <div class="cwrap h300"><canvas id="cEvo"></canvas></div>
-          <div class="legend" id="evoLeg"></div>
-        </div>
+    <!-- DÓNDE + ÚLTIMOS -->
+    <div class="sec" id="secUlt">
+      <div class="grid g2 split-ult">
         <div class="card">
           <h3>Dónde más gastaste</h3>
           <p class="sub" id="topSub"></p>
-          <div class="cwrap h300"><canvas id="cTop"></canvas></div>
+          <div class="cwrap" id="topWrap"><canvas id="cTop"></canvas></div>
+          <p class="mini" style="margin:8px 0 0">La rayita es tu promedio de los últimos 3 meses. Tocá una barra para ver esos gastos.</p>
+        </div>
+        <div class="card">
+          <div class="ult-h"><h3>Últimos gastos</h3><span class="mini" id="ultSub"></span></div>
+          <div id="ultFiltro" class="ult-filtro hide"></div>
+          <ul class="ult" id="ultList"></ul>
+          <button class="ult-more hide" id="ultMore"></button>
         </div>
       </div>
     </div>
+    </div><!-- /tabHoy -->
 
-    <!-- ÚLTIMOS GASTOS -->
-    <div class="sec" id="secUlt">
-      <div class="sec-h"><h2>Últimos gastos</h2><span class="kick" id="ultSub"></span></div>
+    <!-- ===================== REVISIÓN (una vez por mes) ===================== -->
+    <div id="tabRev" class="tab hide">
+
+    <!-- AÑO: tabla mes a mes -->
+    <div class="sec" id="secAnio">
+      <div class="sec-h"><h2>Cómo vengo en el año</h2><span class="kick" id="anioSub"></span></div>
       <div class="card">
-        <ul class="ult" id="ultList"></ul>
-        <button class="ult-more hide" id="ultMore"></button>
-      </div>
-    </div>
-
-    <!-- ACCESOS -->
-    <div class="sec">
-      <div class="tiles" id="tiles">
-        <a class="card tile" href="#secCuotas"><span class="n">Cuotas este mes</span><span class="v" id="tCuotas">—</span><span class="s">ver próximos meses →</span></a>
-        <a class="card tile" href="#secPatrimonio"><span class="n">Fondo de emergencia</span><span class="v" id="tFondo">—</span><span class="s" id="tFondoS">ver detalle →</span></a>
-        <a class="card tile" href="#secPatrimonio"><span class="n">Inversiones</span><span class="v" id="tInv">—</span><span class="s" id="tInvS">ver cartera →</span></a>
-        <a class="card tile" href="#secSueldoInfl"><span class="n">Sueldo vs inflación</span><span class="v" id="tSueldo">—</span><span class="s" id="tSueldoS">poder de compra desde feb-25</span></a>
-      </div>
-    </div>
-
-    <div class="sec-sep"></div>
-
-    <!-- VIEW 3: ahorro y objetivos -->
-    <div class="sec" id="secAhorro">
-      <div class="sec-h"><h2>Ahorro &amp; objetivos</h2><span class="kick">tasa de ahorro · metas</span></div>
-      <div class="grid g2">
-        <div class="card">
-          <h3>Tasa de ahorro mensual</h3>
-          <p class="sub">Ahorro sobre ingreso · objetivo <span id="objTasa">20%</span></p>
-          <div class="cwrap h260"><canvas id="cTasa"></canvas></div>
-        </div>
-        <div class="card">
-          <h3>Objetivos del mes</h3>
-          <p class="sub">Avance de ahorro y vacaciones</p>
-          <div id="objetivos"></div>
-        </div>
+        <div class="anio-wrap"><table class="anio-tbl" id="anioTbl"></table></div>
       </div>
     </div>
 
@@ -460,13 +483,13 @@ thead th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppe
     </div>
 
 
+    </div><!-- /tabRev -->
+
     <div class="foot" id="foot"></div>
-    <nav class="bnav" aria-label="Secciones">
-      <a href="#secMes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Mes</a>
-      <a href="#secCasa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Casa</a>
-      <a href="#secAnio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Año</a>
-      <a href="#secAhorro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 10h4.5a1.5 1.5 0 010 3H10a1.5 1.5 0 000 3h5"/></svg>Ahorro</a>
-      <a href="#secPatrimonio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Inversión</a>
+    <nav class="bnav" aria-label="Vistas">
+      <a href="#hoy" data-tab="hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Hoy</a>
+      <a href="cargar.html?u=mati" class="bnav-cargar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Cargar</a>
+      <a href="#revision" data-tab="rev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Revisión</a>
     </nav>
   </div>
 </div>
@@ -680,7 +703,10 @@ function buildModel(rows){
     m.fv[r.fv]=(m.fv[r.fv]||0)+r.monto;
     if(r.medio) m.medio[r.medio]=(m.medio[r.medio]||0)+r.monto;
     m.total+=r.monto; m.n++;
-    if(r.balde==='Esenciales'||r.balde==='Personales'){ const d=r.dia||1; m.dias=m.dias||{}; m.dias[d]=(m.dias[d]||0)+r.monto; }
+    if(r.balde==='Esenciales'||r.balde==='Personales'){ const d=r.dia||1; m.dias=m.dias||{}; m.dias[d]=(m.dias[d]||0)+r.monto;
+      // separar fijo de variable: el ritmo ideal arranca en lo fijo y solo reparte lo variable por día
+      if(r.fv==='Fijo') m.fijoEP=(m.fijoEP||0)+r.monto;
+      else { m.diasVar=m.diasVar||{}; m.diasVar[d]=(m.diasVar[d]||0)+r.monto; } }
   }
   const months=[...set].sort();
   return {byKey:M, months};
@@ -1053,14 +1079,11 @@ function render(){
   renderRitmo(P,{anio,mi,ingreso,m});
   renderCasa(P,key,m,ingreso);
   renderBullets(P,{anio,mi,ingreso,m});
-  renderEvo(P,anio);
-  renderTop(P,m);
-  renderTasa(P,anio);
-  renderObjetivos(P,{anio,mi,ingreso,m});
+  renderTop(P,key,m);
   renderUlt(P,key);
+  renderAnio(P,anio,key);
   renderCuotas(P,key);
   renderPatrimonio(P);
-  renderTiles(m);
   renderFoot();
 }
 
@@ -1084,28 +1107,55 @@ const CASA_ICO={
   Supermercado:'<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l3 12h11l2-8H6"/>'
 };
 function curKeyNow(){ const n=new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`; }
+// lo gastado en cada rubro de la casa hasta el día "hasta" (inclusive), leyendo los movimientos crudos
+function casaValsHasta(key,hasta){
+  const out=CASA_GRUPOS.map(()=>0);
+  for(const r of STATE.rows||[]){
+    if(`${r.anio}-${String(r.mi+1).padStart(2,'0')}`!==key || (r.dia||1)>hasta) continue;
+    CASA_GRUPOS.forEach((g,i)=>{ if(g.cats.includes(r.cat)) out[i]+=r.monto; });
+  }
+  // las cuotas no están en Movimientos: se cuentan desde el día 1 (igual que en casaVals)
+  if(!STATE.demo) for(const it of (STATE.cuotasLive&&STATE.cuotasLive.items)||[]){
+    const a=it.by[key]||0; if(a>0) CASA_GRUPOS.forEach((g,i)=>{ if(g.cats.includes(it.cat)) out[i]+=a; });
+  }
+  return out;
+}
+// Mes en curso: compara contra lo que solías llevar gastado A ESTA MISMA ALTURA del mes
+// (no contra meses completos, que hacían ver todo "en verde" a mitad de mes).
 function casaStats(key){
   const vals=casaVals(key);
   const prev=prevKeys(key,6).filter(k=>STATE.model.byKey[k]);
-  const avg=CASA_GRUPOS.map((g,i)=>prev.length? prev.reduce((a,k)=>a+casaVals(k)[i],0)/prev.length : 0);
-  return {vals,avg,prev};
+  const now=new Date(); const isCur=key===curKeyNow();
+  const dim=new Date(+key.slice(0,4),parseInt(key.slice(5),10),0).getDate();
+  const parcial=isCur && now.getDate()<dim;
+  const hoy=now.getDate();
+  const avgMes=CASA_GRUPOS.map((g,i)=>prev.length? prev.reduce((a,k)=>a+casaVals(k)[i],0)/prev.length : 0);
+  const avg = parcial
+    ? CASA_GRUPOS.map((g,i)=>prev.length? prev.reduce((a,k)=>a+casaValsHasta(k,hoy)[i],0)/prev.length : 0)
+    : avgMes;
+  return {vals,avg,avgMes,prev,parcial,hoy};
 }
 function renderCasa(P,key,m,ingreso){
-  const {vals,avg}=casaStats(key);
+  const {vals,avg,avgMes,parcial,hoy}=casaStats(key);
   const isCur=key===curKeyNow();
   const tot=vals.reduce((a,b)=>a+b,0);
-  $('#casaSub').textContent=`${fmt.format(tot)}${ingreso?' · '+pct(tot/ingreso)+' del ingreso':''} · vs promedio 6 meses`;
+  $('#casaSub').textContent=`${fmt.format(tot)}${ingreso?' · '+pct(tot/ingreso)+' del ingreso':''} · ${parcial?`vs lo que solés llevar al día ${hoy}`:'vs promedio 6 meses'}`;
   const cols=[P.s[0],P.s[1],P.s[2],P.s[3],P.s[4]];
   $('#casaTiles').innerHTML=CASA_GRUPOS.map((g,i)=>{
     const v=vals[i], a=avg[i];
     let c='<span class="c">sin historial</span>';
-    if(isCur && v===0 && a>0) c='<span class="c">sin cargar todavía</span>';
+    if(isCur && v===0 && avgMes[i]>0 && a===0) c='<span class="c">todavía no se paga (≈ igual que siempre)</span>';
+    else if(isCur && v===0 && a>0) c='<span class="c">sin cargar todavía</span>';
     else if(a>0){ const d=(v-a)/a;
       c = d>0.1 ? `<span class="c up">▲ ${pct(d)} vs promedio</span>` : d<-0.1 ? `<span class="c down">▼ ${pct(-d)} vs promedio</span>` : '<span class="c">≈ igual que siempre</span>'; }
+    // barra: lo que va del mes contra el promedio de un mes completo
+    const full=avgMes[i]; const w=full>0?Math.min(100,v/full*100):0;
+    const barra = full>0 ? `<div class="track mini-track"><div class="fill" style="width:${w}%;background:${cols[i]}"></div>${parcial&&a>0?`<div class="mark" style="left:${Math.min(100,a/full*100)}%" title="Lo que solés llevar al día ${hoy}"></div>`:''}</div><span class="det">${parcial?'mes típico':'promedio'} ${fmt.format(full)}</span>` : '';
     const det = g.cats.length>1 && m ? g.cats.map(ct=>[ct,m.cats[ct]||0]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]).slice(0,2)
       .map(([ct,x])=>`${CASA_ALIAS[ct]||ct} ${fmt.format(x)}`).join(' · ') : '';
+    const detOk = det && det!==`${g.k} ${fmt.format(v)}`;   // no repetir "Vivienda $X" debajo de "Vivienda $X"
     return `<div class="card casa-tile"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="${cols[i]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CASA_ICO[g.k]}</svg>
-      <span class="n">${g.k}</span><span class="v">${fmt.format(v)}</span>${c}${det?`<span class="det">${det}</span>`:''}</div>`;
+      <span class="n">${g.k}</span><span class="v">${fmt.format(v)}</span>${c}${barra}${detOk?`<span class="det">${det}</span>`:''}</div>`;
   }).join('');
 }
 
@@ -1160,24 +1210,38 @@ function renderRitmo(P,{anio,mi,ingreso,m}){
   const hoy=isCur? now.getDate() : dim;
   const presup=presupDe(anio,mi,'Esenciales',ingreso)+presupDe(anio,mi,'Personales',ingreso);
   const dias=(m&&m.dias)||{};
+  const diasVar=(m&&m.diasVar)||{};
   const cuotas=(m&&m.cuotasMes)||0;
+  // Lo fijo (alquiler, expensas, servicios fijos, cuotas) no se gasta "parejo": se paga de una.
+  // Ideal = fijo desde el día 1 + lo variable repartido parejo en el mes.
+  // Fijo estimado = lo fijo ya cargado este mes o, si todavía falta pagar algo, el promedio de los 3 meses anteriores.
+  const key=`${anio}-${String(mi+1).padStart(2,'0')}`;
+  const prevF=prevKeys(key,3).map(k=>STATE.model.byKey[k]).filter(x=>x&&x.fijoEP>0).map(x=>x.fijoEP);
+  const fijoProm=prevF.length? prevF.reduce((a,b)=>a+b,0)/prevF.length : 0;
+  const fijoMes=(m&&m.fijoEP)||0;
+  const fijo=Math.min(presup, cuotas + (isCur? Math.max(fijoMes,fijoProm) : fijoMes));
+  const varPresup=Math.max(0,presup-fijo);
   const labels=[], real=[], ideal=[];
-  let acc=cuotas;
+  let acc=cuotas, accVar=0, varHoy=0;
   for(let d=1; d<=dim; d++){
     labels.push(String(d));
-    acc+=dias[d]||0;
+    acc+=dias[d]||0; accVar+=diasVar[d]||0;
+    if(d===hoy) varHoy=accVar;
     real.push(d<=hoy? acc : null);
-    ideal.push(presup*d/dim);
+    ideal.push(fijo + varPresup*d/dim);
   }
-  const gastoHoy=real[hoy-1]||0, idealHoy=ideal[hoy-1]||0;
-  $('#ritmoSub').textContent= isCur ? `Gasto acumulado vs ritmo ideal · hoy es el día ${hoy} de ${dim}` : `Cómo se fue gastando el mes · presupuesto ${fmt.format(presup)}`;
-  const diff=idealHoy? gastoHoy/idealHoy-1 : 0;
+  const varIdealHoy=varPresup*hoy/dim;
+  $('#ritmoSub').textContent= isCur ? `Gasto acumulado vs ritmo ideal (fijos ${fmt.format(fijo)} + variable parejo) · día ${hoy} de ${dim}` : `Cómo se fue gastando el mes · presupuesto ${fmt.format(presup)}`;
+  // se compara SOLO lo variable: lo fijo no depende de cómo venís gastando
+  const diff=varIdealHoy? varHoy/varIdealHoy-1 : 0;
   const msg=$('#ritmoMsg');
   if(!presup){ msg.textContent=''; }
   else if(isCur){
+    const porDia = (dim-hoy)>0 ? Math.max(0,varPresup-varHoy)/(dim-hoy) : 0;
     msg.style.color = diff>0.1?'var(--serious)':(diff<-0.1?'var(--goodink)':'var(--ink2)');
-    msg.textContent = diff>0.1 ? `Vas ${pct(diff)} arriba del ritmo ideal. Ojo: los gastos fijos (alquiler, expensas, cuotas) suelen pagarse a principio de mes.`
-      : diff<-0.1 ? `Vas ${pct(-diff)} abajo del ritmo ideal. Bien.` : 'Vas en línea con el ritmo ideal.';
+    msg.textContent = (diff>0.1 ? `En gasto variable vas ${pct(diff)} arriba del ritmo (${fmt.format(varHoy-varIdealHoy)} de más).`
+      : diff<-0.1 ? `En gasto variable vas ${pct(-diff)} abajo del ritmo. Bien.` : 'En gasto variable vas en línea con el ritmo.')
+      + ((dim-hoy)>0 ? ` Para cerrar en presupuesto: ${fmt.format(porDia)} por día de variable.` : '');
   } else {
     const fin=real[dim-1]||0; msg.style.color='var(--ink2)';
     msg.textContent = fin<=presup ? `Cerraste ${fmt.format(presup-fin)} por debajo del presupuesto.` : `Cerraste ${fmt.format(fin-presup)} por encima del presupuesto.`;
@@ -1191,15 +1255,6 @@ function renderRitmo(P,{anio,mi,ingreso,m}){
     {label:'Gastado',data:real,borderColor:P.s[0],backgroundColor:'transparent',borderWidth:3,pointRadius:(c)=>c.dataIndex===hoy-1?5:0,pointBackgroundColor:P.s[0],tension:.15,spanGaps:false},
     {label:'Ritmo ideal',data:ideal,borderColor:P.muted,borderDash:[6,6],borderWidth:2,pointRadius:0,backgroundColor:'transparent'}
   ]},options:o});
-}
-function renderTiles(m){
-  $('#tCuotas').textContent=fmt.format((m&&m.cuotasMes)||0);
-  const pat=STATE.patrimonio;
-  if(pat&&pat.fondos){ const t=pat.fondos.Tranquilidad; const EO=emergObj(); const tot=t.mati+t.agos, obj=EO.Mati+EO.Agos;
-    $('#tFondo').textContent=fmtU(tot); $('#tFondoS').textContent= obj? `${pct(tot/obj)} del objetivo →` : 'ver detalle →'; }
-  if(pat&&pat.inversiones&&pat.inversiones.serie.length){ $('#tInv').textContent=fmtU(pat.inversiones.valorActual); }
-  if(window.__siBalance!=null){ const b=window.__siBalance; $('#tSueldo').textContent=(b>=0?'+':'')+b.toFixed(1).replace('.',',')+' %';
-    $('#tSueldo').style.color=b>=0?'var(--goodink)':'var(--serious)'; $('#tSueldoS').textContent=b>=0?'le ganás a la inflación →':'le perdés a la inflación →'; }
 }
 function statusFor(uso,pace,isSaving){
   if(isSaving){
@@ -1225,6 +1280,15 @@ function renderBullets(P,{anio,mi,ingreso,m}){
     const gasto=(m&&m.baldes[b])||0;
     const presup=presupDe(anio,mi,b,ingreso);
     if(presup===0){   // balde sin presupuesto mensual (Vacaciones: se paga con Ahorro > Vacaciones)
+      // en vez de una barra vacía en $0: una línea con lo que juntaste para el viaje (Ahorro > Vacaciones)
+      const vacDe=mm=>(mm&&mm.catBalde&&mm.catBalde.Vacaciones==='Ahorro')?(mm.cats.Vacaciones||0):0;
+      let vacAcc=0; for(let i=0;i<=mi;i++) vacAcc+=vacDe(STATE.model.byKey[`${anio}-${String(i+1).padStart(2,'0')}`]);
+      if(gasto===0){
+        html+=`<div class="bullet"><div class="top">
+          <span class="name"><span class="dotb" style="background:${colors[b]}"></span>${b} <span class="mini">· juntado para el viaje</span></span>
+          <span class="amt">${fmt.format(vacDe(m))} este mes · ${fmt.format(vacAcc)} en ${anio}</span></div></div>`;
+        continue;
+      }
       html+=`<div class="bullet">
       <div class="top">
         <span class="name"><span class="dotb" style="background:${colors[b]}"></span>${b} <span class="mini">· sin presupuesto mensual</span></span>
@@ -1257,75 +1321,65 @@ function renderBullets(P,{anio,mi,ingreso,m}){
   $('#bullets').innerHTML=html;
 }
 
-function renderEvo(P,anio){
-  $('#evoYear').textContent=anio;
-  const keys=[]; for(let i=0;i<12;i++) keys.push(`${anio}-${String(i+1).padStart(2,'0')}`);
-  const labels=MES_ABBR;
-  const ds=BALDE_ORDER.map((b,i)=>({
-    label:b, data:keys.map(k=>STATE.model.byKey[k]?.baldes[b]||0),
-    backgroundColor:P.s[i], stack:'g', borderRadius:3, borderWidth:2, borderColor:P.surface,
-    barPercentage:.8, categoryPercentage:.72
-  }));
-  const ing={label:'Ingreso',type:'line',data:keys.map(k=>ingresoDe(anio,parseInt(k.slice(5))-1)),
-    borderColor:P.ink, backgroundColor:P.ink, borderWidth:2, pointRadius:0, pointHoverRadius:5, tension:.25, order:0};
-  const o=baseOpts(P);
-  o.plugins.tooltip.callbacks.label=(c)=>`${c.dataset.label}: ${fmt.format(c.parsed.y)}`;
-  o.scales={ x:axis(P,{stacked:true,grid:{display:false}}),
-             y:axis(P,{stacked:true,ticks:{color:P.muted,font:{size:11},callback:v=>'$'+(v/1e6).toFixed(1)+'M'}}) };
-  STATE.charts.evo=new Chart($('#cEvo'),{type:'bar',data:{labels,datasets:[...ds,ing]},options:o});
-  legendInto($('#evoLeg'),[...BALDE_ORDER.map((b,i)=>({l:b,c:P.s[i]})),{l:'Ingreso',c:P.ink}]);
-}
-
-function renderTop(P,m){
+// Categorías que más pesan este mes (sin lo de la casa), con el monto escrito y una rayita en tu
+// promedio de los 3 meses anteriores. Tocar una barra filtra la lista de últimos gastos.
+function renderTop(P,key,m){
   const casa=new Set(CASA_GRUPOS.filter(g=>g.k!=='Auto').flatMap(g=>g.cats));
   const cats = m? Object.entries(m.cats).filter(([c])=>!casa.has(c) && m.catBalde[c]!=='Ahorro').sort((a,b)=>b[1]-a[1]).slice(0,7) : [];
-  $('#topSub').textContent = m? `${m.mes} ${m.anio} · sin vivienda, servicios ni súper (están en Casa)` : '';
+  $('#topSub').textContent = m? m.mes+' '+m.anio+' · sin vivienda, servicios ni súper (están en Casa)' : '';
+  const prev=prevKeys(key,3).map(k=>STATE.model.byKey[k]).filter(Boolean);
   const labels=cats.map(c=>c[0]); const data=cats.map(c=>c[1]);
+  const prom=cats.map(([c])=>prev.length? prev.reduce((a,x)=>a+(x.cats[c]||0),0)/prev.length : null);
   const cols=cats.map(c=>m.catBalde[c[0]]==='Personales'?P.s[1]:m.catBalde[c[0]]==='Vacaciones'?P.s[3]:P.s[0]);
+  $('#topWrap').style.height=Math.max(120,cats.length*38+30)+'px';
   const o=baseOpts(P); o.indexAxis='y';
   o.interaction={intersect:false,mode:'index',axis:'y'};
-  o.plugins.tooltip.callbacks.label=(c)=>fmt.format(c.parsed.x);
-  o.scales={ x:axis(P,{ticks:{color:P.muted,font:{size:11},callback:v=>'$'+(v/1000).toFixed(0)+'k'}}),
-             y:axis(P,{grid:{display:false},ticks:{color:P.ink2,font:{size:11.5}}}) };
+  o.layout={padding:{right:78}};
+  o.plugins.tooltip.callbacks.label=(c)=>{ const pr=prom[c.dataIndex]; return fmt.format(c.parsed.x)+(pr!=null?' · promedio '+fmt.format(pr):''); };
+  o.scales={ x:axis(P,{display:false,beginAtZero:true,suggestedMax:Math.max(...data,...prom.filter(v=>v!=null),1)}),
+             y:axis(P,{grid:{display:false},ticks:{color:P.ink2,font:{size:12}}}) };
+  o.onClick=(e,els)=>{ if(!els.length) return; const c=labels[els[0].index]; STATE.ultCat = STATE.ultCat===c? null : c; STATE.ultAll=true; renderUlt(palette(),key); };
+  o.onHover=(e,els)=>{ e.native.target.style.cursor=els.length?'pointer':'default'; };
+  const deco={id:'topDeco',afterDatasetsDraw(ch){
+    const {ctx,scales:{x,y}}=ch; ctx.save();
+    data.forEach((v,i)=>{
+      const yy=y.getPixelForValue(i), bar=ch.getDatasetMeta(0).data[i]; const h=bar?bar.height:16;
+      if(prom[i]!=null && prom[i]>0){ const px=x.getPixelForValue(prom[i]);
+        ctx.strokeStyle=P.ink; ctx.globalAlpha=.75; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(px,yy-h/2-3); ctx.lineTo(px,yy+h/2+3); ctx.stroke(); ctx.globalAlpha=1; }
+      const end=Math.max(x.getPixelForValue(v), prom[i]!=null?x.getPixelForValue(prom[i]):0);
+      ctx.fillStyle=P.ink; ctx.font='600 12px system-ui'; ctx.textBaseline='middle'; ctx.textAlign='left';
+      ctx.fillText(fmt.format(v), end+8, yy);
+    });
+    ctx.restore(); }};
   STATE.charts.top=new Chart($('#cTop'),{type:'bar',
-    data:{labels,datasets:[{data,backgroundColor:cols,borderRadius:5,barPercentage:.8,categoryPercentage:.86}]},
-    options:o});
-}
-function renderTasa(P,anio){
-  const keys=[]; for(let i=0;i<12;i++) keys.push(`${anio}-${String(i+1).padStart(2,'0')}`);
-  const data=keys.map(k=>{const m=STATE.model.byKey[k]; const ing=ingresoDe(anio,parseInt(k.slice(5))-1);
-    return (m&&ing)? (m.baldes.Ahorro||0)/ing*100 : 0;});
-  const obj=Math.round(BALDES().Ahorro*1000)/10;
-  const ot=$('#objTasa'); if(ot) ot.textContent=String(obj).replace('.',',')+'%';
-  const o=baseOpts(P);
-  o.plugins.tooltip.callbacks.label=(c)=>`Tasa: ${fmt1.format(c.parsed.y)}%`;
-  o.scales={ x:axis(P,{grid:{display:false}}),
-             y:axis(P,{ticks:{color:P.muted,font:{size:11},callback:v=>v+'%'},suggestedMax:Math.max(obj+10,Math.max(...data)+5)}) };
-  o.plugins.annObj={obj};
-  const objLine={id:'objLine',afterDraw(ch){const {ctx,chartArea:a,scales}=ch; const y=scales.y.getPixelForValue(obj);
-    ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle=P.good;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a.left,y);ctx.lineTo(a.right,y);ctx.stroke();
-    ctx.setLineDash([]);ctx.fillStyle=P.good;ctx.font='11px system-ui';ctx.textAlign='right';ctx.fillText('objetivo '+obj+'%',a.right-2,y-4);ctx.restore();}};
-  STATE.charts.tasa=new Chart($('#cTasa'),{type:'line',
-    data:{labels:MES_ABBR,datasets:[{data,borderColor:P.s[2],backgroundColor:'transparent',borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:.25}]},
-    options:o, plugins:[objLine]});
+    data:{labels,datasets:[{data,backgroundColor:cols,borderRadius:5,barPercentage:.78,categoryPercentage:.9}]},
+    options:o, plugins:[deco]});
 }
 
-function renderObjetivos(P,{anio,mi,ingreso,m}){
-  const ahorro=(m&&m.baldes.Ahorro)||0, ahorroObj=presupDe(anio,mi,'Ahorro',ingreso);
-  // lo que se junta para vacaciones = categoría Ahorro > Vacaciones (el balde Vacaciones es para gastar en el viaje)
-  const vacDe=mm=>(mm&&mm.catBalde&&mm.catBalde.Vacaciones==='Ahorro')?(mm.cats.Vacaciones||0):0;
-  const vac=vacDe(m);
-  let vacAcc=0; for(let i=0;i<=mi;i++){const k=`${anio}-${String(i+1).padStart(2,'0')}`; vacAcc+=vacDe(STATE.model.byKey[k]);}
-  const bar=(lbl,val,obj,color)=>{const p=obj>0?Math.min(100,val/obj*100):0; const done=val>=obj&&obj>0;
-    return `<div class="obj">
-      <div class="top"><span>${lbl} ${done?'✅':''}</span><span class="mini">${fmt.format(val)} / ${fmt.format(obj)}</span></div>
-      <div class="track"><div class="fill" style="width:${p}%;background:${done?'var(--good)':color}"></div></div>
-      <div class="mini" style="margin-top:4px">${done?'Objetivo cumplido':'Avance '+pct(obj?val/obj:0)}</div>
-    </div>`;};
-  $('#objetivos').innerHTML =
-    bar(`Ahorro del mes (${Math.round(BALDES().Ahorro*100)}%)`,ahorro,ahorroObj,P.s[2]) +
-    `<div class="obj"><div class="top"><span>Para vacaciones este mes</span><span class="mini">${fmt.format(vac)}</span></div></div>` +
-    `<div class="obj"><div class="top"><span>Vacaciones acumuladas ${anio}</span><span class="mini">${fmt.format(vacAcc)}</span></div></div>`;
+// Tabla mes a mes: reemplaza al gráfico apilado del año y al de tasa de ahorro.
+// Solo meses con datos. "Libre" = ingreso − todo lo asignado (gastos + ahorro + vacaciones).
+function renderAnio(P,anio,key){
+  const obj=BALDES().Ahorro;
+  const rows=[]; let tI=0,tG=0,tA=0;
+  for(let i=0;i<12;i++){
+    const k=anio+'-'+String(i+1).padStart(2,'0'); const m=STATE.model.byKey[k]; if(!m) continue;
+    const ing=ingresoDe(anio,i), gas=(m.baldes.Esenciales||0)+(m.baldes.Personales||0), aho=m.baldes.Ahorro||0, vac=m.baldes.Vacaciones||0;
+    const libre=ing-gas-aho-vac;
+    rows.push({k,i,ing,gas,aho,libre,tasa:ing?aho/ing:0}); tI+=ing; tG+=gas; tA+=aho;
+  }
+  const maxG=Math.max(1,...rows.map(r=>r.gas));
+  $('#anioSub').textContent=rows.length? rows.length+' meses con datos · objetivo de ahorro '+pct(obj) : '';
+  const tasaCls=t=> t>=obj-0.005?'ok':(t<obj*0.75?'low':'');
+  const money=v=>'<span class="'+(v<0?'neg':'')+'">'+fmt.format(v)+'</span>';
+  let h='<thead><tr><th>Mes</th><th class="hide-m">Ingreso</th><th>Gastado</th><th>Ahorrado</th><th>Tasa</th><th class="hide-m">Libre</th></tr></thead><tbody>';
+  for(const r of rows.slice().reverse()){
+    h+='<tr class="'+(r.k===key?'cur':'')+'"><td>'+MESES[r.i]+'</td><td class="hide-m">'+fmt.format(r.ing)+'</td>'+
+       '<td>'+fmt.format(r.gas)+'<span class="bar hide-m" style="width:'+Math.round(r.gas/maxG*60)+'px;background:'+P.s[0]+'"></span></td>'+
+       '<td>'+fmt.format(r.aho)+'</td><td class="tasa '+tasaCls(r.tasa)+'">'+pct(r.tasa)+'</td><td class="hide-m">'+money(r.libre)+'</td></tr>';
+  }
+  h+='</tbody>';
+  if(rows.length>1) h+='<tfoot><tr><td>Total '+anio+'</td><td class="hide-m">'+fmt.format(tI)+'</td><td>'+fmt.format(tG)+'</td><td>'+fmt.format(tA)+'</td><td class="tasa '+tasaCls(tI?tA/tI:0)+'">'+pct(tI?tA/tI:0)+'</td><td class="hide-m"></td></tr></tfoot>';
+  $('#anioTbl').innerHTML = rows.length? h : '<tbody><tr><td class="dim">Sin datos este año.</td></tr></tbody>';
 }
 
 /* ---------- últimos gastos cargados (mes elegido) ---------- */
@@ -1338,6 +1392,15 @@ function renderUlt(P,key){
     .sort((a,b)=>((b.r.dia||0)-(a.r.dia||0))||(b.i-a.i)).map(x=>x.r);
   const anio=+key.slice(0,4), mi=parseInt(key.slice(5),10)-1;
   $('#ultSub').textContent = all.length ? `${all.length} cargados en ${MESES[mi].toLowerCase()} ${anio}` : `nada cargado en ${MESES[mi].toLowerCase()} ${anio}`;
+  // filtro por categoría (se activa tocando una barra de "Dónde más gastaste")
+  const fil=$('#ultFiltro');
+  if(STATE.ultCat){
+    const sel=all.filter(r=>r.cat===STATE.ultCat); const tot=sel.reduce((a,r)=>a+r.monto,0);
+    fil.innerHTML=`<span><b>${escH(STATE.ultCat)}</b> · ${sel.length} gasto${sel.length===1?'':'s'} · ${fmt.format(tot)}${sel.length?'':' (son cuotas: no están en Movimientos)'}</span><button type="button">Ver todos ✕</button>`;
+    fil.querySelector('button').onclick=()=>{ STATE.ultCat=null; STATE.ultAll=false; renderUlt(palette(),key); };
+    fil.classList.remove('hide');
+    all.splice(0,all.length,...sel);
+  } else fil.classList.add('hide');
   const show=STATE.ultAll?all:all.slice(0,10);
   const hoy=new Date(); hoy.setHours(0,0,0,0);
   let last='', h='';
@@ -1369,16 +1432,21 @@ function renderCuotas(P,key){
   const nowK=curKeyNow();
   const futuros=Object.keys(cuotas).filter(k=>k>=nowK && cuotas[k]>0).sort();
   const mesLbl=k=>MES_ABBR[parseInt(k.slice(5))-1].toLowerCase()+' '+k.slice(0,4);
+  // cuánto cambia la cuota el mes que viene (lo que se "libera" o se suma)
+  const [ny,nm]=key.split('-').map(Number); const nextK=nm===12?`${ny+1}-01`:`${ny}-${String(nm+1).padStart(2,'0')}`;
+  const delta=(cuotas[nextK]||0)-cur;
+  const prox = delta<0 ? ` · en ${mesLbl(nextK)} se liberan ${fmt.format(-delta)}` : delta>0 ? ` · en ${mesLbl(nextK)} suma ${fmt.format(delta)}` : '';
   const kpis=[
-    {lbl:'Cuota de este mes', val:fmt.format(cur), sub: ing?pct(cur/ing)+' del ingreso':''},
+    {lbl:'Cuota de este mes', val:fmt.format(cur), sub: (ing?pct(cur/ing)+' del ingreso':'')+prox},
     {lbl:'Saldo pendiente', val:fmt.format(pendiente), sub: live?'cuotas de este mes en adelante':'de todos los planes'},
-    {lbl:'Meses que faltan', val:String(futuros.length), sub: futuros.length?`contando este mes · última cuota en ${mesLbl(futuros[futuros.length-1])}`:'no quedan cuotas'}
+    {lbl:'Meses que faltan', val:String(futuros.length), sub: futuros.length?`contando este mes · última cuota en ${mesLbl(futuros[futuros.length-1])}`:'no quedan cuotas'},
   ];
   $('#cuotasKpis').innerHTML=kpis.map(t=>`<div class="card kpi"><span class="lbl">${t.lbl}</span><span class="val">${t.val}</span>${t.sub?`<p class="sub">${t.sub}</p>`:''}</div>`).join('');
   const ks=Object.keys(cuotas).sort();
   const labels=ks.map(k=>{const a=k.slice(2,4),mm=parseInt(k.slice(5))-1;return MES_ABBR[mm]+' '+a;});
   const data=ks.map(k=>cuotas[k]);
-  const cols=ks.map(k=>k===key?P.s[1]:P.s[0]);
+  // meses ya pagados atenuados; el mes elegido resaltado
+  const cols=ks.map(k=>k===key?P.s[1]:(k<nowK?'color-mix(in srgb, '+P.s[0]+' 30%, transparent)':P.s[0]));
   const o=baseOpts(P);
   o.plugins.tooltip.callbacks.label=(c)=>fmt.format(c.parsed.y);
   o.scales={ x:axis(P,{grid:{display:false}}),
@@ -1430,7 +1498,8 @@ function renderPatrimonio(P){
     const last=inv.serie[inv.serie.length-1], first=inv.serie[0];
     $('#invSub').textContent=`Valor al cierre · ${last.mes} ${last.anio}`;
     $('#invKpi').innerHTML=`<div class="kpi"><span class="val">${fmtU(inv.valorActual)}</span>`+
-      (growth?`<span class="chip ${growth>=0?'good':'crit'}" style="margin-top:6px">${growth>=0?'▲':'▼'} ${fmtU(Math.abs(growth))} (${pct(Math.abs(gpct))}) desde ${first.mes}</span>`:'')+`</div>`;
+      // OJO: la hoja guarda solo el valor de la cuenta, así que esta suba mezcla lo que aportaste con lo que rindió
+      (growth?`<span class="chip info-chip" style="margin-top:6px">${growth>=0?'▲':'▼'} ${fmtU(Math.abs(growth))} desde ${first.mes}</span><span class="sub" style="margin-top:4px">incluye lo que aportaste: no es todo rendimiento</span>`:'')+`</div>`;
     renderInvChart(P, inv.serie);
     renderTenencias(P, inv.tenencias||[]);
   } else {
@@ -1604,7 +1673,22 @@ function init(){
   let saved='auto'; try{ saved=localStorage.getItem('fin_theme')||'auto'; }catch(e){}
   applyTheme(saved); markTheme(saved);
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{ if(THEME_MEM==='auto'&&STATE.model) render(); });
-  $('#periodo').addEventListener('change',e=>{ STATE.sel=e.target.value; render(); });
+  $('#periodo').addEventListener('change',e=>{ STATE.sel=e.target.value; STATE.ultCat=null; STATE.ultAll=false; render(); });
+
+  // pestañas Hoy / Revisión (botones arriba en desktop, barra de abajo en mobile). Se recuerda la última.
+  const showTab=(t,scroll)=>{
+    t = t==='rev'?'rev':'hoy';
+    $('#tabHoy').classList.toggle('hide',t!=='hoy'); $('#tabRev').classList.toggle('hide',t!=='rev');
+    document.querySelectorAll('[data-tab]').forEach(el=>{ const on=el.dataset.tab===t; el.classList.toggle('on',on); if(el.getAttribute('role')==='tab') el.setAttribute('aria-selected',on?'true':'false'); });
+    try{ localStorage.setItem('fin_tab',t); }catch(e){}
+    // los gráficos que estaban ocultos no tienen tamaño: redimensionarlos al mostrarlos
+    requestAnimationFrame(()=>{ try{ Object.values(Chart.instances).forEach(c=>c.resize()); }catch(e){} });
+    if(scroll) window.scrollTo({top:0,behavior:'smooth'});
+  };
+  document.querySelectorAll('[data-tab]').forEach(el=>el.addEventListener('click',e=>{ e.preventDefault(); showTab(el.dataset.tab,true); }));
+  let tab0='hoy'; try{ tab0=localStorage.getItem('fin_tab')||'hoy'; }catch(e){}
+  if(/revision/i.test(location.hash)) tab0='rev'; else if(/hoy/i.test(location.hash)) tab0='hoy';
+  showTab(tab0,false);
   $('#refresh').addEventListener('click',()=>{ STATE.demo=false; STATE.manual=false; loadData(); });
   $('#retry').addEventListener('click',()=>{ const t=$('#tokin').value.trim(); if(t) setTok(t); $('#setuperr').textContent=''; STATE.demo=false; STATE.manual=false; loadData(); });
   $('#filein').addEventListener('change',e=>{ const f=e.target.files&&e.target.files[0]; if(f) loadFile(f); });
@@ -1866,7 +1950,7 @@ document.addEventListener('DOMContentLoaded',init);
     var lastN=sIdx[sIdx.length-1], lastI=iIdx[iIdx.length-1];
     var brecha=(lastN/lastI-1)*100;
     var gana=brecha>=0;
-    window.__siBalance=brecha; try{ if(document.getElementById('tSueldo') && STATE.model) renderTiles(STATE.model.byKey[STATE.sel]); }catch(e){}
+    window.__siBalance=brecha;
     document.getElementById("siKpis").innerHTML=
       siKpi("Tu sueldo acumuló",(lastN-100).toFixed(1).replace(".",",")+"%","desde feb-2025") +
       siKpi("Inflación acumuló",(lastI-100).toFixed(1).replace(".",",")+"%","INDEC + proyección") +
