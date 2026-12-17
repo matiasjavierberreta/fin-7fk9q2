@@ -807,9 +807,13 @@ function buildIngresos(matrix){
   const iAg=hdr.findIndex(c=>c==='AGUINALDO');
   const iRep={}; for(const b of ['Esenciales','Personales','Ahorro','Vacaciones']){ iRep[b]=hdr.findIndex(c=>c.startsWith('AGUINALDO')&&c.includes(b.toUpperCase())); }
   STATE.repartoLive={};
+  // neto cobrado en el mes M = sueldo del mes trabajado M-1 (para el gráfico sueldo vs inflación)
+  const iNeto=hdr.findIndex(c=>c.includes('SUELDO')&&c.includes('NETO')), MABR=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  STATE.netoReal={};
   for(let r=hi+1;r<raw.length;r++){
     const row=raw[r]; const pm=parseMesAnio(row[0]); if(!pm) continue;
     const key=`${pm.anio}-${String(pm.mi+1).padStart(2,'0')}`;
+    if(iNeto>=0){ const n=num(row[iNeto]); if(n>0){ const y=pm.mi===0?+pm.anio-1:+pm.anio, mi=pm.mi===0?11:pm.mi-1; STATE.netoReal[MABR[mi]+'-'+String(y).slice(-2)]=n; } }
     let total = iTot>=0 ? num(row[iTot]) : 0;
     if(!total){ total = num(row[1])+num(row[2])+num(row[3]); } // sueldo+aguinaldo+otros
     if(total>0) out[key]=total;
@@ -1624,6 +1628,7 @@ async function loadData(){
     STATE.ingresosLive={}; STATE.repartoLive={};
     if(ingR.status==='fulfilled' && ingR.value && ingR.value.status!=='error'){
       try{ STATE.ingresosLive = buildIngresos(gvizMatrix(ingR.value)); }catch(e){ STATE.ingresosLive={}; }
+      if(window.siRefresh) window.siRefresh();
     }
     // cuotas en vivo (si la hoja Cuotas se pudo leer); si falla, cae al plan de CONFIG
     STATE.cuotasLive=null;
@@ -1817,10 +1822,10 @@ document.addEventListener('DOMContentLoaded',init);
         var anio  =c[2]&&(c[2].f||c[2].v);
         var bruto =c[3]&&siNum(c[3].v);
         var neto  =c[5]&&siNum(c[5].v);
-        if(mesTxt&&anio&&isFinite(bruto)&&isFinite(neto)&&bruto>0){
+        if(mesTxt&&anio&&isFinite(bruto)&&bruto>0){
           var mm=(""+mesTxt).trim().toLowerCase().slice(0,3);
           var yy=(""+anio).replace(/\D/g,"").slice(-2);
-          if(SI_MESN[mm]&&yy) out.push([mm+"-"+yy,bruto,neto]);
+          if(SI_MESN[mm]&&yy) out.push([mm+"-"+yy,bruto,isFinite(neto)&&neto>0?neto:null]);
         }
       }
       return out.length?out:null;
@@ -1879,8 +1884,19 @@ document.addEventListener('DOMContentLoaded',init);
     }catch(e){return null;}
   }
 
+  // Une los recibos (bruto) con el neto real cargado en Ingresos. En la vista neta entra un mes con neto
+  // aunque todavía no tenga recibo; en la bruta, solo los que tienen bruto.
+  function siDatos(){
+    var base = SI.sueldos || SI_FB.sueldos, net = (typeof STATE!=="undefined" && STATE.netoReal) || {}, map = {};
+    base.forEach(function(r){ map[r[0]] = [r[0], r[1], r[2]]; });
+    Object.keys(net).forEach(function(k){ if(siMesNum(k) < siMesNum(SI_MES_BASE)) return; if(!map[k]) map[k] = [k, null, null]; map[k][2] = net[k]; });
+    var col = SI.sel.sueldo==="neto"?2:1;
+    return Object.keys(map).sort(function(a,b){return siMesNum(a)-siMesNum(b);}).map(function(k){return map[k];})
+      .filter(function(r){ return r[col]!=null && r[col]>0; });
+  }
+  window.siRefresh = function(){ if(SI.chart||document.getElementById("siTitulo")) siRender(); };
   function siBuild(){
-    var raw = SI.sueldos || SI_FB.sueldos;
+    var raw = siDatos();
     var infl = SI.infl || SI_FB.infl;
     var ultReal = siUltReal();
     var meses = raw.map(function(r){return r[0];});

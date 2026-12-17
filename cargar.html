@@ -253,6 +253,14 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
         <p class="lbl" id="mTit">Lo que cobraste en el mes</p>
         <p class="lbl mt">Sueldo neto</p><input id="mNeto" class="txt" inputmode="decimal" autocomplete="off">
         <p class="hint" id="mNetoInfo"></p>
+        <div id="mRecBox" class="hide">
+          <p class="lbl mt" id="mBrutoL">Bruto del recibo</p><input id="mBruto" class="txt" inputmode="decimal" autocomplete="off" placeholder="Cuando te llegue el recibo">
+          <p class="hint" id="mBrutoInfo"></p>
+          <details class="mt" id="mRecD"><summary id="mRecS">Más del recibo</summary>
+            <div class="row mt"><div><p class="lbl">Gastos conexión</p><input id="mCon" class="txt" inputmode="decimal" autocomplete="off"></div><div><p class="lbl">Observación</p><input id="mSObs" class="txt" autocomplete="off"></div></div>
+            <div class="row mt"><div><p class="lbl">SAC bruto</p><input id="mSacB" class="txt" inputmode="decimal" autocomplete="off"></div><div><p class="lbl">SAC neto</p><input id="mSacN" class="txt" inputmode="decimal" autocomplete="off"></div></div>
+          </details>
+        </div>
         <p class="lbl mt">Otros ingresos</p><input id="mOtros" class="txt" inputmode="decimal" autocomplete="off">
         <p class="lbl mt">Notas</p><input id="mNotas" class="txt" autocomplete="off">
         <details class="mt" id="mAguD"><summary>Aguinaldo</summary>
@@ -266,17 +274,6 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
         <p class="hint" id="mHint"></p>
         <div class="btns"><button class="pri" id="mOk" disabled>Guardar ingresos</button></div>
       </section>
-      <section class="card hide" id="sCard"><details id="sDet"><summary>Recibo de sueldo (opcional)</summary>
-        <p class="hint">Bruto y neto de cada recibo. Con esto se arma el gráfico “Sueldo vs inflación” del tablero.</p>
-        <div class="sw mt"><p class="lbl" style="margin:0">Cargar un recibo</p><button class="lnk hide" id="sCancel">Cancelar</button></div>
-        <p class="lbl mt">Mes del recibo</p><input id="sMes" class="txt" type="month">
-        <div class="row mt"><div><p class="lbl">Bruto</p><input id="sBruto" class="txt" inputmode="decimal" autocomplete="off"></div><div><p class="lbl">Gastos conexión</p><input id="sCon" class="txt" inputmode="decimal" autocomplete="off"></div></div>
-        <div class="row mt"><div><p class="lbl">SAC bruto</p><input id="sSacB" class="txt" inputmode="decimal" autocomplete="off"></div><div><p class="lbl">SAC neto</p><input id="sSacN" class="txt" inputmode="decimal" autocomplete="off"></div></div>
-        <p class="lbl mt">Observación</p><input id="sObs" class="txt" autocomplete="off">
-        <p class="hint" id="sHint"></p>
-        <div class="btns"><button id="sBorrar" class="hide">Borrar</button><button class="pri" id="sOk" disabled>Guardar sueldo</button></div>
-        <ul class="list mt" id="sList"></ul>
-      </details></section>
       <section class="card hide" id="nCard"><details id="nDet"><summary>Inflación (opcional)</summary>
         <p class="hint">La inflación del mes y el aumento que tuviste. También va al gráfico “Sueldo vs inflación”.</p>
         <div class="row"><div><p class="lbl">Inflación %</p><input id="nInf" class="txt" inputmode="decimal" autocomplete="off" placeholder="2,1"></div><div><p class="lbl">Aumento %</p><input id="nAum" class="txt" inputmode="decimal" autocomplete="off"></div></div>
@@ -915,7 +912,6 @@ if (fi) renderFI();
 
 /* ---------- Ingresos del mes · Sueldo · Inflación ---------- */
 let mes = LS.get('mes', null);            // última lectura de Ingresos / Inflación / Sueldos
-let sEd = null;                           // sueldo que se está editando: {fila, huella, it, confirmar}
 const esMati = () => ((cfg && cfg.yo) || 'Mati') === 'Mati';
 const ymAnt = ym => { const [y, m] = ym.split('-').map(Number); return m === 1 ? (y - 1) + '-12' : y + '-' + String(m - 1).padStart(2, '0'); };
 const ymSig = ym => { const [y, m] = ym.split('-').map(Number); return m === 12 ? (y + 1) + '-01' : y + '-' + String(m + 1).padStart(2, '0'); };
@@ -929,7 +925,7 @@ const ING = [['mNeto','neto'], ['mAgu','aguinaldo'], ['mOtros','otros'], ['mR0',
 async function cargarMes(){
   try {
     const ps = [api({ action:'listarMeses', hoja:'Ingresos' })];
-    if (esMati()) ps.push(api({ action:'listarMeses', hoja:'Inflacion' }), api({ action:'listar', hoja:'Sueldos', limite:8 }));
+    if (esMati()) ps.push(api({ action:'listarMeses', hoja:'Inflacion' }), api({ action:'listar', hoja:'Sueldos', limite:60 }));
     const [i, n, s] = await Promise.all(ps);
     mes = { ing:i.items || [], baldes:i.baldes || [], conRecibo:!!i.conRecibo, inf:n ? n.items || [] : [], sue:s ? s.items || [] : [] };
     LS.set('mes', mes);
@@ -942,7 +938,7 @@ const itInf = () => (mes && mes.inf || []).find(x => x.mes === $('mMes').value) 
 // pisar: vuelve a poner en los campos lo que dice la planilla (al cambiar de mes o después de guardar)
 function renderMes(pisar){
   const M = esMati(), it = itIng() || {}, inf = itInf() || {};
-  $('sCard').classList.toggle('hide', !M); $('nCard').classList.toggle('hide', !M);
+  $('nCard').classList.toggle('hide', !M);
   $('mTit').textContent = 'Lo que cobraste en ' + ymTxt($('mMes').value);
   (mes && mes.baldes || []).forEach((b, i) => { if (b && $('mR' + i + 'L')) $('mR' + i + 'L').textContent = b; });
   if (pisar !== false) {
@@ -951,7 +947,7 @@ function renderMes(pisar){
     $('nInf').value = pctTxt(inf.inflacion); $('nAum').value = pctTxt(inf.aumento);
     $('mAguD').open = ['aguinaldo','aEsen','aPers','aAhorro','aVac'].some(k => Number(it[k]) > 0);   // abierto solo si ese mes ya tiene aguinaldo
   }
-  renderSueldos(pisar);
+  renderRecibo(pisar);
   validarMes();
 }
 $('mMes').addEventListener('change', () => { if ($('mMes').value) renderMes(true); });
@@ -973,9 +969,9 @@ function infoNeto(it){
   const v = leer('mNeto'), rec = it.recibo, del = 'recibo de ' + esc(ymTxt(ymAnt($('mMes').value)));
   const hayRec = rec !== '' && rec != null;
   let h;
-  if (v === '') h = hayRec ? 'Vacío = el del ' + del + ': ' + fmt(rec) : 'Vacío = el del ' + del + ' (todavía no está cargado)';
-  else if (hayRec && Math.abs(v - rec) < 0.5) h = 'Es el del ' + del;
-  else h = 'Cargado a mano' + (hayRec ? ' · el ' + del + ' dice ' + fmt(rec) + ' · <button class="lnk" id="mUsarRec">Usar ese</button>' : '');
+  if (v === '') h = hayRec ? 'Vacío = el estimado del ' + del + ': ' + fmt(rec) : 'Lo que te depositaron este mes';
+  else if (it.netoAuto && hayRec && Math.abs(v - rec) < 0.5) h = 'Estimado del ' + del + ' (bruto × 0,83 + conexión): si cobraste otra cosa, cambialo';
+  else h = 'Lo que cobraste' + (hayRec && Math.abs(v - rec) >= 0.5 ? ' · el estimado del ' + del + ' era ' + fmt(rec) + ' · <button class="lnk" id="mUsarRec">Usar el estimado</button>' : '');
   $('mNetoInfo').innerHTML = h;
   if ($('mUsarRec')) $('mUsarRec').onclick = () => { $('mNeto').value = ''; validarMes(); };
 }
@@ -990,10 +986,12 @@ function validarMes(){
   if (agu > 0 && rep > 0) h += repMal ? ' · <span class="warn">el reparto (' + fmt(rep) + ') es más que el aguinaldo</span>' : ' · sin asignar ' + fmt(agu - rep);
   if (!d) h = '<span class="warn">Revisá los montos</span>';
   $('mHint').innerHTML = h;
-  $('mOk').disabled = !d || !Object.keys(d).length || repMal;
-  validarInf(); validarSueldo();
+  const r = esMati() ? datosRec() : {};
+  if (esMati()) infoRecibo(r);
+  $('mOk').disabled = !d || !r || r.falta || (!Object.keys(d).length && !Object.keys(r).length) || repMal;
+  validarInf();
 }
-['mNeto','mAgu','mOtros','mR0','mR1','mR2','mR3','mNotas'].forEach(id => $(id).addEventListener('input', validarMes));
+['mNeto','mAgu','mOtros','mR0','mR1','mR2','mR3','mNotas','mBruto','mCon','mSObs','mSacB','mSacN'].forEach(id => $(id).addEventListener('input', validarMes));
 
 async function guardarMes(hoja, datos, ok){
   const m = $('mMes').value, it = hoja === 'Ingresos' ? itIng() : itInf();
@@ -1006,10 +1004,36 @@ async function guardarMes(hoja, datos, ok){
   await cargarMes();
 }
 $('mOk').onclick = async () => {
-  const d = datosIng(); if (!d || !Object.keys(d).length) return;
+  const d = datosIng(), r = esMati() ? datosRec() : {};
+  if (!d || !r || r.falta || (!Object.keys(d).length && !Object.keys(r).length)) return;
   $('mOk').disabled = true;
-  try { await guardarMes('Ingresos', d, 'Ingresos de # guardados'); }
-  catch(e) { toast(e instanceof TypeError ? 'Sin conexión: no se guardó' : 'Error: ' + e.message); validarMes(); }
+  const m = $('mMes').value, bits = [], hechos = [], av = [];
+  try {
+    if (Object.keys(d).length) {
+      const it = itIng();
+      const j = await api({ action:'guardarMes', hoja:'Ingresos', mes:m, huella: it ? it.huella : undefined, datos:d });
+      if (j.conflicto || j.existe) { toast('Cambió en la planilla mientras lo tenías abierto: te muestro lo que dice ahora.'); await cargarMes(); return; }
+      if (j.resumen) { cfg.resumen = j.resumen; LS.set('cfg', cfg); renderResumen(cfg.resumen); }
+      if (j.bit) bits.push(j.bit); hechos.push('Ingresos de ' + ymTxt(m)); av.push(...(j.avisos || []));
+    }
+    if (Object.keys(r).length) {
+      const rm = ymTxt(ymAnt(m));
+      const j = r.nuevo ? await api({ action:'agregar', hoja:'Sueldos', datos:r.datos })
+              : r.borrar ? await api({ action:'borrar', hoja:'Sueldos', fila:r.fila, huella:r.huella })
+              : await api({ action:'editar', hoja:'Sueldos', fila:r.fila, huella:r.huella, datos:r.datos });
+      if (j.conflicto || j.existe) toast((hechos.length ? hechos[0] + ' guardados, pero el' : 'El') + ' recibo de ' + rm + ' cambió en la planilla: te muestro lo que dice ahora.');
+      else { if (j.bit) bits.push(j.bit); hechos.push((r.borrar ? 'recibo de ' + rm + ' borrado' : 'recibo de ' + rm)); av.push(...(j.avisos || [])); }
+      if (j.conflicto || j.existe) { last = bits.length ? { bits } : null; await cargarMes(); return; }
+    }
+    last = bits.length ? { bits } : null;
+    const msg = hechos.join(' y ');
+    toast(msg.charAt(0).toUpperCase() + msg.slice(1) + (r.borrar ? '' : ' guardado' + (hechos.length > 1 || /^Ingresos/.test(msg) ? 's' : '')) + (av.length ? '. Ojo: ' + av.join(' · ') : ''), !!last);
+    await cargarMes();
+  } catch(e) {
+    last = bits.length ? { bits } : null;
+    toast((e instanceof TypeError ? 'Sin conexión: no se guardó' : 'Error: ' + e.message) + (bits.length ? ' (lo anterior sí se guardó)' : ''), !!last);
+    if (bits.length) cargarMes(); else validarMes();
+  }
 };
 
 // --- inflación ---
@@ -1047,91 +1071,49 @@ $('nOk').onclick = async () => {
   catch(e) { toast(e instanceof TypeError ? 'Sin conexión: no se guardó' : 'Error: ' + e.message); validarInf(); }
 };
 
-// --- sueldo (recibo) ---
-const SUE = [['sBruto','bruto'], ['sCon','conexion'], ['sSacB','sacBruto'], ['sSacN','sacNeto']];
-function renderSueldos(pisar){
-  if (!esMati()) return;
-  const L = (mes && mes.sue) || [];
-  $('sList').innerHTML = L.map((x, i) => '<li class="ed" data-i="' + i + '"><span>' + esc(ymTxt(sueYm(x))) + (x.obs ? ' <small>· ' + esc(x.obs) + '</small>' : '') + '<br><small>bruto ' + fmt(x.bruto) + (x.variacion !== '' && x.variacion != null && Math.abs(x.variacion) > 0.0001 ? ' · ' + (x.variacion > 0 ? '+' : '') + fmtPct(x.variacion) : '') + '</small></span><b>' + (x.neto !== '' ? fmt(x.neto) : '') + '<span class="pen">✎</span></b></li>').join('');
-  $('sList').querySelectorAll('li').forEach(li => li.onclick = () => editarSueldo(L[li.dataset.i]));
-  if (!sEd && pisar !== false && !$('sBruto').value) {
-    const u = L[0];
-    $('sMes').value = u ? ymSig(sueYm(u)) : hoy().slice(0, 7);
-    if (u && u.conexion !== '') $('sCon').value = numTxt(u.conexion);
+// --- recibo (hoja Sueldos) dentro de Ingresos: en el mes M se completa el recibo del mes trabajado anterior ---
+const REC = [['mBruto','bruto'], ['mCon','conexion'], ['mSacB','sacBruto'], ['mSacN','sacNeto']];
+const itSue = () => { const ym = ymAnt($('mMes').value); return ((mes && mes.sue) || []).find(x => sueYm(x) === ym) || null; };
+function renderRecibo(pisar){
+  const M = esMati(); $('mRecBox').classList.toggle('hide', !M); if (!M) return;
+  const ym = ymAnt($('mMes').value), x = itSue();
+  $('mBrutoL').textContent = 'Bruto del recibo de ' + ymTxt(ym);
+  if (pisar !== false) {
+    REC.forEach(([id, k]) => $(id).value = x ? numTxt(x[k] == null ? '' : x[k]) : '');
+    $('mSObs').value = x ? (x.obs || '') : '';
+    if (!x) { const u = ((mes && mes.sue) || []).filter(z => sueYm(z) < ym)[0]; if (u && u.conexion !== '' && u.conexion != null) $('mCon').value = numTxt(u.conexion); }   // la conexión suele repetirse
+    $('mRecD').open = !!(x && (Number(x.sacBruto) > 0 || Number(x.sacNeto) > 0));
   }
 }
-function datosSueldo(){
-  const m = /^(\d{4})-(\d{2})$/.exec($('sMes').value); if (!m) return null;
-  const d = { mes: MESES[+m[2] - 1].toLowerCase(), anio: +m[1], obs: $('sObs').value.trim() };
-  for (const [id, k] of SUE) { const v = leer(id); if (Number.isNaN(v) || v < 0) return null; d[k] = v; }
-  return d;
-}
-function validarSueldo(){
-  if (!esMati()) return;
-  const d = datosSueldo();
-  let ok = !!(d && d.bruto > 0), h = '';
-  if (ok) {
-    h = 'Neto ≈ ' + fmt(d.bruto * 0.83 + (Number(d.conexion) || 0)) + ' · va a Ingresos de ' + ymTxt(ymSig($('sMes').value));
-    const ym = $('sMes').value, ant = ((mes && mes.sue) || []).filter(x => sueYm(x) < ym && !(sEd && x.fila === sEd.fila))[0];
-    if (ant && ant.bruto > 0) { const p = d.bruto / ant.bruto - 1; h += ' · ' + (p >= 0 ? '+' : '') + fmtPct(p) + ' contra ' + ymTxt(sueYm(ant)) + (p < -0.005 || p > 0.3 ? ' <span class="warn">(¿seguro?)</span>' : ''); }
+// {} = sin cambios · null = montos inválidos · {falta} = hay datos pero no bruto · {nuevo, datos} · {fila, huella, datos} · {borrar, fila, huella}
+function datosRec(){
+  const x = itSue(), d = {};
+  for (const [id, k] of REC) { const v = leer(id); if (Number.isNaN(v) || v < 0) return null; d[k] = v; }
+  d.obs = $('mSObs').value.trim();
+  if (!x) {
+    if (d.bruto === '') return (d.sacBruto !== '' || d.sacNeto !== '' || d.obs) ? { falta:true } : {};
+    const [y, m] = ymAnt($('mMes').value).split('-').map(Number);
+    return { nuevo:true, datos:Object.assign({ mes:MESES[m - 1].toLowerCase(), anio:y }, d) };
   }
-  if (!(sEd && sEd.confirmar)) $('sHint').innerHTML = h;
-  $('sOk').disabled = !ok && !(sEd && sEd.confirmar);
+  if (d.bruto === '') return { borrar:true, fila:x.fila, huella:x.huella };
+  const datos = {}; Object.keys(d).forEach(k => { if (String(d[k]) !== String(x[k] == null ? '' : x[k])) datos[k] = d[k]; });
+  return Object.keys(datos).length ? { fila:x.fila, huella:x.huella, datos } : {};
 }
-['sMes','sBruto','sCon','sSacB','sSacN','sObs'].forEach(id => $(id).addEventListener('input', () => { if (sEd && sEd.confirmar) { sEd = null; $('sOk').textContent = 'Guardar sueldo'; $('sCancel').classList.add('hide'); } validarSueldo(); }));
-function editarSueldo(x){
-  sEd = { fila:x.fila, huella:x.huella, it:x };
-  $('sMes').value = sueYm(x); SUE.forEach(([id, k]) => $(id).value = numTxt(x[k])); $('sObs').value = x.obs || '';
-  $('sOk').textContent = 'Guardar cambio'; $('sCancel').classList.remove('hide'); $('sBorrar').classList.remove('hide'); sArmar(false);
-  validarSueldo(); $('sCard').scrollIntoView({behavior:'smooth'});
+function infoRecibo(r){
+  const ym = ymAnt($('mMes').value), b = leer('mBruto'), x = itSue();
+  const c = leer('mCon');
+  $('mRecS').textContent = 'Más del recibo' + (c > 0 ? ' · conexión ' + fmt(c) : '');
+  let h = '';
+  if (!r) h = '<span class="warn">Revisá los montos del recibo</span>';
+  else if (r.falta) h = '<span class="warn">Falta el bruto del recibo</span>';
+  else if (r.borrar) h = '<span class="warn">Se borra el recibo de ' + esc(ymTxt(ym)) + ' (bruto ' + fmt(x.bruto) + ')</span>';
+  else if (b === '') h = 'Opcional: completalo cuando te llegue el recibo';
+  else {
+    const ant = ((mes && mes.sue) || []).filter(z => sueYm(z) < ym)[0];
+    if (ant && ant.bruto > 0) { const p = b / ant.bruto - 1; h = (p >= 0 ? '+' : '') + fmtPct(p) + ' contra ' + esc(ymTxt(sueYm(ant))) + (p < -0.005 || p > 0.3 ? ' <span class="warn">(¿seguro?)</span>' : ''); }
+  }
+  $('mBrutoInfo').innerHTML = h;
 }
-function salirSueldo(){
-  sEd = null; ['sBruto','sSacB','sSacN','sObs'].forEach(id => $(id).value = '');
-  $('sOk').textContent = 'Guardar sueldo'; $('sCancel').classList.add('hide'); $('sBorrar').classList.add('hide');
-  renderSueldos(true); validarSueldo();
-}
-$('sCancel').onclick = salirSueldo;
-$('sOk').onclick = async () => {
-  const d = datosSueldo(); if (!d) return;
-  $('sOk').disabled = true;
-  try {
-    let j;
-    if (sEd) {
-      sEd.confirmar = false;
-      const datos = {}; ['mes','anio','bruto','conexion','sacBruto','sacNeto','obs'].forEach(k => { if (String(d[k]) !== String(sEd.it[k] === undefined ? '' : sEd.it[k])) datos[k] = d[k]; });
-      if (!Object.keys(datos).length) { toast('No cambiaste nada'); return; }
-      j = await api({ action:'editar', hoja:'Sueldos', fila:sEd.fila, huella:sEd.huella, datos });
-      if (j.conflicto) { toast('Cambió en la planilla mientras lo tenías abierto. Abrilo de nuevo.'); salirSueldo(); cargarMes(); return; }
-    } else {
-      j = await api({ action:'agregar', hoja:'Sueldos', datos:d });
-      if (j.existe) {   // ya hay un recibo de ese mes: se ofrece cambiarlo
-        sEd = { fila:j.actual.fila, huella:j.actual.huella, it:j.actual, confirmar:true };
-        $('sBorrar').classList.add('hide');
-        $('sHint').innerHTML = '<span class="warn">Ya hay un sueldo de ' + esc(ymTxt($('sMes').value)) + ' (bruto ' + fmt(j.actual.bruto) + '). ¿Lo cambiás por ' + fmt(d.bruto) + '?</span>';
-        $('sOk').textContent = 'Sí, cambiarlo'; $('sCancel').classList.remove('hide');
-        return;
-      }
-    }
-    last = j.bit ? { bit:j.bit } : null;
-    const av = (j.avisos || []).join(' · ');
-    toast('Sueldo de ' + ymTxt($('sMes').value) + ' guardado' + (j.neto ? ': neto ' + fmt(j.neto) : '') + (av ? '. Ojo: ' + av : ''), !!last);
-    salirSueldo(); cargarMes();
-  } catch(e) { toast(e instanceof TypeError ? 'Sin conexión: no se guardó' : 'Error: ' + e.message); }
-  finally { if (sEd && sEd.confirmar) $('sOk').disabled = false; else validarSueldo(); }
-};
-let sT;
-function sArmar(on){ $('sBorrar').dataset.armado = on ? '1' : ''; $('sBorrar').textContent = on ? '¿Seguro?' : 'Borrar'; clearTimeout(sT); if (on) sT = setTimeout(() => sArmar(false), 4000); }
-$('sBorrar').onclick = async () => {
-  if (!sEd || sEd.confirmar) return;
-  if (!$('sBorrar').dataset.armado) { sArmar(true); return; }
-  sArmar(false);
-  try {
-    const j = await api({ action:'borrar', hoja:'Sueldos', fila:sEd.fila, huella:sEd.huella });
-    if (j.conflicto) toast('Cambió en la planilla mientras lo tenías abierto. Abrilo de nuevo.');
-    else { last = j.bit ? { bit:j.bit } : null; toast('Sueldo borrado', !!last); }
-    salirSueldo(); cargarMes();
-  } catch(e) { toast(e instanceof TypeError ? 'Sin conexión: no se borró' : 'Error: ' + e.message); }
-};
 
 /* ---------- categoría nueva ---------- */
 function cerrarCat(){ $('catNew').classList.add('hide'); $('catHint').classList.add('hide'); $('catNom').value = ''; $('catOk').disabled = true; }
@@ -1257,7 +1239,9 @@ async function abrirPedido(){
 $('tUndo').onclick = async () => {
   if (!last) return; const l = last; last = null; hideToast();
   try {
-    const j = l.bit ? await api({ action:'deshacerCambio', bit:l.bit }) : await api({ action:'deshacer', ...l });
+    let j = {};
+    if (l.bits) { for (const b of l.bits.slice().reverse()) j = await api({ action:'deshacerCambio', bit:b }); }
+    else j = l.bit ? await api({ action:'deshacerCambio', bit:l.bit }) : await api({ action:'deshacer', ...l });
     if (j.resumen) cfg.resumen = j.resumen; if (l.hoja === 'Movimientos' && cfg.recientes) cfg.recientes.shift();
     render(); toast('Deshecho'); refrescar();
   }
