@@ -104,6 +104,35 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
 .saldo+.saldo{border-top:1px solid var(--line)}
 .saldo small{display:block;color:var(--ink2);font-size:12px;margin-top:2px}
 .warn{color:var(--warn)}
+/* ---------- compu: dos columnas (el celular queda igual) ---------- */
+.view{display:flex;flex-direction:column}
+.view>.cf,.view>.cs{display:contents}
+#resumen,#vFondo .cs>.card:first-child,#vFijos .cs>.card{order:-1}
+@media (min-width:980px){
+  .wrap{max-width:1120px;padding:20px 28px calc(100px + env(safe-area-inset-bottom))}
+  h1{font-size:17px;margin:4px 2px 14px}
+  #tabs{max-width:560px}
+  .view{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;align-items:start}
+  .view>.cf{display:block;grid-column:1;min-width:0}
+  .view>.cs{display:block;grid-column:2;position:sticky;top:16px;max-height:calc(100vh - 120px);overflow:auto;scrollbar-width:thin}
+  .card{padding:18px 20px;margin-bottom:16px}
+  .cs .card{padding:16px 18px}
+  .amt span{font-size:34px}
+  .amt input{font-size:46px}
+  .res{gap:10px}
+  .res>div{font-size:12px;text-align:left;background:var(--bg);border-radius:10px;padding:10px 10px 8px}
+  .quick{flex-wrap:wrap;overflow:visible}
+  .res b{font-size:16px;margin-top:4px}
+  .bar{height:6px;border-radius:3px;margin-top:8px}
+  .chip,.seg button,.btns button,.list li.ed,.lnk{cursor:pointer}
+  .chip:hover{border-color:var(--acc)}
+  .list li.ed{padding:9px 8px;margin:0 -8px;border-radius:8px}
+  .list li.ed:hover{background:var(--chip)}
+  .list li.ed+li.ed{border-top-color:var(--line)}
+  .save .saverow{max-width:1064px;padding-right:418px}
+  .save button{max-width:none}
+  .toast{bottom:100px}
+}
 </style>
 </head>
 <body>
@@ -133,9 +162,8 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
       <div class="btns"><button id="dupNo">No cargar</button><button class="pri" id="dupSi">Cargar igual</button></div>
     </section>
 
-    <div id="vGasto">
-    <section class="card" id="resumen"><div class="res" id="res"></div></section>
-
+    <div id="vGasto" class="view">
+    <div class="cf">
     <section class="card">
       <div class="amt"><span>$</span><input id="monto" inputmode="decimal" placeholder="0" autocomplete="off"></div>
       <div class="hint" id="cuotaHint"></div>
@@ -189,7 +217,9 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
         <input id="notas" class="txt" autocomplete="off">
       </details>
     </section>
-
+    </div>
+    <div class="cs">
+    <section class="card" id="resumen"><div class="res" id="res"></div></section>
     <section class="card">
       <p class="lbl" id="recLbl">Últimos cargados</p>
       <ul class="list" id="rec"></ul>
@@ -200,10 +230,11 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
       <ul class="list" id="cuoList"></ul>
     </section>
     </div>
+    </div>
 
     <!-- Fondo (solo Mati) -->
-    <div id="vFondo" class="hide">
-      <section class="card"><p class="lbl">Saldo de los fondos</p><div id="fSaldos" class="hint">Cargando…</div></section>
+    <div id="vFondo" class="view hide">
+    <div class="cf">
       <section class="card">
         <div class="seg" id="fTipo"><button data-v="Compra">Compra</button><button data-v="Venta">Venta</button><button data-v="Inicial">Inicial</button></div>
         <div class="chips" id="fFondos"></div>
@@ -220,11 +251,16 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
         <p class="lbl">Fecha</p><input id="fFecha" class="txt" type="date">
         <p class="lbl mt">Comentario</p><input id="fCom" class="txt" autocomplete="off" placeholder="Compra usd tranquilidad">
       </section>
+    </div>
+    <div class="cs">
+      <section class="card"><p class="lbl">Saldo de los fondos</p><div id="fSaldos" class="hint">Cargando…</div></section>
       <section class="card"><p class="lbl">Últimos movimientos · tocá uno para editarlo</p><ul class="list" id="fList"></ul></section>
+    </div>
     </div>
 
     <!-- Inversión (solo Mati) -->
-    <div id="vInv" class="hide">
+    <div id="vInv" class="view hide">
+    <div class="cf">
       <section class="card">
         <div class="seg" id="iTipo"><button data-v="Compra">Compra</button><button data-v="Venta">Venta</button><button data-v="Split">Split</button></div>
         <div class="row"><div><p class="lbl">Activo</p><input id="iAct" class="txt" list="iActs" autocomplete="off" autocapitalize="characters" placeholder="SPY"></div><div><p class="lbl">Clase</p><input id="iClase" class="txt" list="iClases" autocomplete="off" placeholder="Cedear"></div></div>
@@ -246,6 +282,8 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
         <p class="lbl">Fecha</p><input id="iFecha" class="txt" type="date">
         <p class="lbl mt">Comentario</p><input id="iCom" class="txt" autocomplete="off">
       </section>
+    </div>
+    <div class="cs">
       <section class="card"><p class="lbl">Últimas operaciones · tocá una para editarla</p><ul class="list" id="iList"></ul></section>
       <section class="card" id="zCard">
         <div class="sw"><p class="lbl" style="margin:0">Cierre del mes BALANZ (USD de la cuenta)</p><button class="lnk hide" id="zCancel">Cancelar</button></div>
@@ -255,8 +293,10 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
         <ul class="list mt" id="zList"></ul>
       </section>
     </div>
+    </div>
     <!-- Ingresos del mes (los dos) · Sueldo e Inflación (solo Mati) -->
-    <div id="vMes" class="hide">
+    <div id="vMes" class="view hide">
+    <div class="cf">
       <section class="card"><p class="lbl">Mes</p><input id="mMes" class="txt" type="month"></section>
       <section class="card">
         <p class="lbl" id="mTit">Lo que cobraste en el mes</p>
@@ -283,6 +323,8 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
         <p class="hint" id="mHint"></p>
         <div class="btns"><button class="pri" id="mOk" disabled>Guardar ingresos</button></div>
       </section>
+    </div>
+    <div class="cs">
       <section class="card hide" id="nCard"><details id="nDet"><summary>Inflación (opcional)</summary>
         <p class="hint">La inflación del mes y el aumento que tuviste. También va al gráfico “Sueldo vs inflación”.</p>
         <div class="row"><div><p class="lbl">Inflación %</p><input id="nInf" class="txt" inputmode="decimal" autocomplete="off" placeholder="2,1"></div><div><p class="lbl">Aumento %</p><input id="nAum" class="txt" inputmode="decimal" autocomplete="off"></div></div>
@@ -290,12 +332,10 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
         <div class="btns"><button class="pri" id="nOk" disabled>Guardar inflación</button></div>
       </details></section>
     </div>
+    </div>
     <!-- Gastos fijos (solo Mati) -->
-    <div id="vFijos" class="hide">
-      <section class="card">
-        <div class="sw"><p class="lbl" style="margin:0">Gastos fijos · tocá uno para editarlo</p><b id="gTotal" style="white-space:nowrap"></b></div>
-        <ul class="list mt" id="gList"><li><small>Cargando…</small></li></ul>
-      </section>
+    <div id="vFijos" class="view hide">
+    <div class="cf">
       <section class="card" id="gCard">
         <div class="sw"><p class="lbl" style="margin:0" id="gTit">Agregar gasto fijo</p><button class="lnk hide" id="gCancel">Cancelar</button></div>
         <p class="lbl mt">Concepto</p><input id="gCon" class="txt" autocomplete="off" placeholder="Internet">
@@ -306,6 +346,13 @@ h1 a{color:var(--ink2);text-decoration:none;font-size:18px;padding:4px}
         <p class="hint" id="gHint"></p>
         <div class="btns"><button id="gBorrar" class="hide">Borrar</button><button class="pri" id="gOk" disabled>Agregar</button></div>
       </section>
+    </div>
+    <div class="cs">
+      <section class="card">
+        <div class="sw"><p class="lbl" style="margin:0">Gastos fijos · tocá uno para editarlo</p><b id="gTotal" style="white-space:nowrap"></b></div>
+        <ul class="list mt" id="gList"><li><small>Cargando…</small></li></ul>
+      </section>
+    </div>
     </div>
   </main>
 </div>
