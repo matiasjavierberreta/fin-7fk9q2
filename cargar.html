@@ -430,7 +430,8 @@ function renderListas(){
   if (cuo) {
     const d = new Date(), ahora = d.getFullYear()*12 + d.getMonth();
     const items = cuo.map((c,i)=>{ const m = /^(\d{4})-(\d{2})/.exec(String(c.mesInicio)); const ini = m ? (+m[1])*12 + (+m[2]-1) : 0, n = Math.max(1, +c.cuotas||1); return { c, i, ini, n, k: ahora - ini + 1, fin: ini + n - 1 < ahora }; })
-      .sort((a,b)=> (a.fin-b.fin) || (a.i-b.i));
+      .filter(x => !x.fin);   // los planes terminados no se muestran
+    $('cuoCard').classList.toggle('hide', !items.length);
     $('cuoList').innerHTML = items.map(({c,i,ini,n,k,fin})=>`<li class="ed cuo ${fin?'fin':''}" data-i="${i}"><span>${esc(c.art)}${/compartido con/i.test(c.notas||'')?' <small>· ½</small>':''}<br><small>${cuoTxt(ini,n,k)}</small>${cuoBar(n,k)}</span><b>${fmt(c.montoCuota)}<span class="pen">✎</span></b></li>`).join('');
     $('cuoList').querySelectorAll('li.ed').forEach(li=>li.onclick=()=>editar('Cuotas', cuo[li.dataset.i]));
   }
