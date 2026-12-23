@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Finanzas · Inversiones</title>
+<link rel="icon" href="icons/tablero.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/tablero-192.png">
+<meta name="theme-color" content="#2a78d6">
+<script>try{const t=localStorage.getItem('fin_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+:root{color-scheme:light;--plane:#f9f9f7;--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6f6d68;--grid:#e1e0d9;--border:rgba(11,11,11,.10);--s1:#2a78d6;--s2:#eb6834;--rest:#c3c2b7;--on:#fff;--shadow:0 1px 2px rgba(11,11,11,.04),0 4px 16px rgba(11,11,11,.04)}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){color-scheme:dark;--plane:#0d0d0d;--surface:#1a1a19;--ink:#fff;--ink2:#c3c2b7;--muted:#a3a19b;--grid:#2c2c2a;--border:rgba(255,255,255,.10);--s1:#3987e5;--s2:#d95926;--rest:#5a5853;--shadow:none}}
+:root[data-theme="dark"]{color-scheme:dark;--plane:#0d0d0d;--surface:#1a1a19;--ink:#fff;--ink2:#c3c2b7;--muted:#a3a19b;--grid:#2c2c2a;--border:rgba(255,255,255,.10);--s1:#3987e5;--s2:#d95926;--rest:#5a5853;--shadow:none}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1000px;margin:auto;padding:20px 16px 60px}
+h1{font-size:24px;letter-spacing:-.01em;margin:4px 0 0}h2{font-size:17px;margin:0 0 2px}p{margin:0}
+a{color:var(--s1)}.back{font-size:14px;text-decoration:none}.sub{color:var(--ink2);font-size:13.5px}.note{margin-top:10px}.hide{display:none!important}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:18px}
+button,input{font:inherit}:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.seg{display:flex;border:1px solid var(--border);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:var(--surface);color:var(--ink2);padding:9px 14px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--s1);color:var(--on)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin-top:14px;min-width:0;box-shadow:var(--shadow)}
+.hero{font-size:40px;font-weight:650;line-height:1.1}
+.k{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:18px}.k b{display:block;font-size:20px}.k span{color:var(--ink2);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink2);margin:8px 0}.leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.plot{position:relative;touch-action:pan-y}svg{display:block;overflow:visible}svg text{fill:var(--muted);font-size:12px}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:13px;display:none;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.14)}
+.b{display:grid;grid-template-columns:130px 1fr 64px;gap:10px;align-items:center;margin-top:10px;font-size:14px}.b div{height:18px;border-radius:0 4px 4px 0;min-width:2px}.b strong{text-align:right;font-variant-numeric:tabular-nums}
+.f{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0}.f label{font-size:13px;color:var(--ink2)}
+input{width:100%;padding:9px;border:1px solid var(--border);border-radius:9px;background:var(--plane);color:var(--ink);margin-top:3px}
+.go{border:0;background:var(--s1);color:var(--on);border-radius:9px;padding:10px 18px;margin-top:12px;cursor:pointer}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:6px 0 6px 12px;border-bottom:1px solid var(--grid)}td:first-child,th:first-child{text-align:left;padding-left:0}
+details{margin-top:10px;font-size:13.5px}summary{cursor:pointer}
+@media(max-width:680px){.two{grid-template-columns:1fr}.k,.f{grid-template-columns:1fr 1fr}.b{grid-template-columns:108px 1fr 56px}.card{padding:15px}}
+</style>
+</head>
+<body><main>
+<a class="back" href="mati.html">← Mis Finanzas</a>
+<header><div><h1>Inversiones</h1><p class="sub" id="fecha">Cargando…</p></div><div class="seg hide" id="seg" role="group" aria-label="Período"></div></header>
+
+<section class="card hide" id="aviso"><h2 id="avT"></h2><p class="sub" id="avP"></p>
+  <form id="fk" class="hide"><label class="sub">Tu clave<input id="clave" type="password" autocomplete="current-password"></label><button class="go">Entrar</button></form>
+  <button class="go hide" id="otra">Reintentar</button></section>
+
+<div id="app" class="hide">
+<section class="card"><p class="sub">Valor de la cuenta</p><div class="hero" id="tot"></div><p class="sub" id="ars"></p><div class="k" id="k"></div></section>
+<section class="card"><h2>Lo que hay contra lo que pusiste</h2><p class="sub">Cuando las líneas van juntas, la cuenta creció por aportes y no por rendimiento.</p>
+  <div class="leg"><span><i style="background:var(--s1)"></i>Valor de la cuenta</span><span><i style="background:var(--s2)"></i>Aportes menos retiros</span></div>
+  <div class="plot" id="c1"></div><p class="sub note" id="nota"></p>
+  <details><summary>Ver como tabla (cierre de cada trimestre)</summary><div class="tw"><table id="t1"></table></div></details></section>
+<div class="two">
+<section class="card"><h2>La misma plata en otro lado</h2><p class="sub">Estimado con los mismos aportes y retiros, en las mismas fechas. En USD.</p><div id="bm"></div><p class="sub note" id="mm"></p></section>
+<section class="card"><h2>Qué hay en la cuenta</h2><p class="sub">En USD, al MEP</p><div id="comp"></div>
+  <details><summary>Ver cantidades y precios</summary><div class="tw"><table id="t2"></table></div></details></section>
+</div>
+<section class="card"><h2>Objetivo y simulador</h2><p class="sub" id="simS"></p>
+  <div class="f"><label>Meta (USD)<input id="m" type="number" inputmode="decimal" min="0" step="any"></label><label>Fecha<input id="d" type="month"></label><label>Aporte por mes (USD)<input id="a" type="number" inputmode="decimal" step="any"></label><label>Rendimiento anual (%)<input id="r" type="number" inputmode="decimal" step="any"></label></div>
+  <p id="sim" aria-live="polite"></p><div class="leg"><span><i style="background:var(--s1)"></i>Proyección</span><span><i style="background:var(--s2)"></i>Meta</span></div><div class="plot" id="c2"></div>
+  <p class="sub note">Es una cuenta con los supuestos que pongas, no un pronóstico.</p></section>
+<p class="sub note">Datos de Balanz de la cuenta completa. Solo informativo: no usa ni cambia lo que cargás en Mis Finanzas.</p>
+</div>
+</main>
+<script>
+// Los montos NO están en este archivo: se leen con tu clave desde una planilla privada.
+const API_URL='https://script.google.com/macros/s/AKfycbyn5rJjUSzyOmjEuuUdepF0fIh9qNSG0TPPbVWyninN6SsrHNlJGdPlvEwWlJdqYGlKGw/exec';
+const DATOS_ID='1K6Qoo9cXQupfp-hdNm0fDjdwAE1bKQLFRpEDzF_wLTg';
+const TOK_KEYS=['cg_mati_tok','cg_tok'];   // misma clave que cargar.html?u=mati
+const $=i=>document.getElementById(i);
+const getTok=()=>{for(const k of TOK_KEYS){try{const v=JSON.parse(localStorage.getItem(k));if(v)return v}catch(e){}}return ''};
+const n=x=>Math.round(x).toLocaleString('es-AR'),u=x=>(x<0?'−':'')+'USD '+n(Math.abs(x));
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],p2=x=>String(x).padStart(2,'0');
+const fd=s=>+s.slice(8,10)+' '+M[+s.slice(5,7)-1]+' '+s.slice(0,4);
+const num=v=>typeof v==='number'?v:+v||0;
+const dia=v=>{const m=/^Date\((\d+),(\d+),(\d+)/.exec(v);return m?m[1]+'-'+p2(+m[2]+1)+'-'+p2(m[3]):String(v||'').slice(0,10)};
+let D=null,per=0;
+
+function aviso(t,p,clave){$('aviso').classList.remove('hide');$('avT').textContent=t;$('avP').textContent=p;$('fk').classList.toggle('hide',!clave);$('otra').classList.toggle('hide',!!clave);$('fecha').textContent=''}
+async function leer(){
+  const tok=getTok();if(!tok)return aviso('Falta tu clave','Es la misma que usás en Cargar gasto.',true);
+  $('aviso').classList.add('hide');$('fecha').textContent='Cargando…';
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),30000);
+  try{
+    const r=await fetch(API_URL,{method:'POST',signal:ctl.signal,body:JSON.stringify({action:'leer',token:tok,q:['Resumen','Evolucion','Tenencias'].map(s=>({f:DATOS_ID,s,h:1}))})});
+    const j=await r.json();
+    if(!j.ok)return /clave/i.test(j.error||'')?aviso('La clave no es correcta','Escribila de nuevo.',true):aviso('No se pudo leer',j.error||'Error del script.');
+    const mal=j.res.find(x=>!x||x.status==='error');
+    if(mal)return aviso('No se pudo leer la planilla',(mal.errors&&mal.errors[0]&&mal.errors[0].message)||'Error de lectura.');
+    const [R,E,T]=j.res.map(x=>x.table.rows.map(f=>x.table.cols.map((_,i)=>f.c&&f.c[i]?f.c[i].v:null)));
+    D={P:R.filter(x=>x[1]).map((x,i)=>({nom:i?dia(x[1]).slice(0,4):'Desde el inicio',desde:dia(x[1]),hasta:dia(x[2]),v0:num(x[3]),dep:num(x[4]),ret:num(x[5]),v:num(x[6]),gan:num(x[7]),spy:num(x[8]),nvda:num(x[9]),mep:num(x[10]),ars:num(x[11]),nota:x[12]||''})),
+       E:E.filter(x=>x[0]).map(x=>[dia(x[0]),num(x[1]),num(x[2])]).sort((a,b)=>a[0]<b[0]?-1:1),T:T.filter(x=>x[0]).map(x=>({a:x[0],nom:x[1],clase:x[2],q:num(x[3]),px:num(x[4]),mon:x[5],usd:num(x[6])})).sort((a,b)=>b.usd-a.usd)};
+    if(!D.P.length||D.E.length<2)return aviso('La planilla está vacía','Todavía no hay datos de Balanz cargados.');
+    $('app').classList.remove('hide');$('seg').classList.remove('hide');
+    $('seg').innerHTML=D.P.map((q,i)=>`<button type="button" data-i="${i}">${q.nom}</button>`).join('');
+    iniSim();pinta();
+  }catch(e){aviso('No se pudo conectar',e.name==='AbortError'?'Tardó demasiado. Probá de nuevo.':'Revisá la conexión y probá de nuevo.')}
+  finally{clearTimeout(to)}
+}
+
+function linea(el,rows,names){
+  const W=Math.max(260,el.clientWidth),H=W<500?230:290,L=50,R=8,B=26,T=10,x0=Date.parse(rows[0][0]),x1=Date.parse(rows.at(-1)[0]);
+  const mx=Math.max(1,...rows.flatMap(r=>r.slice(1)))*1.05;let st=1;for(let e=0;mx/st>6;e++)st=[1,2,5][e%3]*10**Math.floor(e/3);
+  const X=d=>L+(Date.parse(d)-x0)/(x1-x0)*(W-L-R),Y=v=>H-B-v/mx*(H-B-T);
+  let s=`<svg width="${W}" height="${H}" role="img" aria-label="${names.join(' y ')}">`;
+  for(let v=0;v<=mx;v+=st)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end">${n(v)}</text>`;
+  const a=+rows[0][0].slice(0,4),b=+rows.at(-1)[0].slice(0,4);
+  if(a===b){for(let m=0;m<12;m+=2){const d=`${a}-${p2(m+1)}-01`;if(Date.parse(d)>=x0&&Date.parse(d)<=x1&&X(d)<W-24)s+=`<text x="${X(d)}" y="${H-6}">${M[m]}</text>`}}
+  else{const paso=Math.ceil((b-a)*44/(W-L));for(let y=a+1;y<=b;y+=paso)s+=`<text x="${Math.min(X(y+'-01-01'),W-18)}" y="${H-6}" text-anchor="middle">${y}</text>`}
+  for(let k=names.length;k>=1;k--)s+=`<polyline fill="none" stroke="var(--s${k})" stroke-width="2" stroke-linejoin="round" points="${rows.map(r=>X(r[0]).toFixed(1)+','+Y(r[k]).toFixed(1)).join(' ')}"/>`;
+  el.innerHTML=s+`<line class="ch" y1="${T}" y2="${H-B}" stroke="var(--muted)" visibility="hidden"/></svg><div class="tip"></div>`;
+  const sv=el.firstChild,ch=el.querySelector('.ch'),tp=el.querySelector('.tip');
+  sv.onpointermove=sv.onpointerdown=e=>{const px=e.clientX-sv.getBoundingClientRect().left;let r=rows[0];for(const q of rows)if(Math.abs(X(q[0])-px)<Math.abs(X(r[0])-px))r=q;const x=X(r[0]);ch.setAttribute('x1',x);ch.setAttribute('x2',x);ch.setAttribute('visibility','visible');tp.innerHTML=`<b>${fd(r[0])}</b><br>`+names.map((m,i)=>m+': '+u(r[i+1])).join('<br>');tp.style.display='block';tp.style.left=Math.max(0,x>W/2?x-tp.offsetWidth-12:x+12)+'px'};
+  sv.onpointerleave=()=>{ch.setAttribute('visibility','hidden');tp.style.display='none'};
+}
+const barras=(el,a)=>{const mx=Math.max(1,...a.map(x=>x[1]));el.innerHTML=a.map(([l,v,c])=>`<div class="b"><span>${esc(l)}</span><div style="width:${Math.max(0,v)/mx*100}%;background:var(--${c})"></div><strong>${n(v)}</strong></div>`).join('')};
+
+function pinta(){
+  const q=D.P[per],net=q.v0+q.dep-q.ret;
+  document.querySelectorAll('#seg button').forEach((b,i)=>b.setAttribute('aria-pressed',i===per));
+  $('fecha').textContent='Cuenta Balanz completa · actualizado al '+fd(q.hasta);
+  $('tot').textContent=u(q.v);$('ars').textContent=`$ ${n(q.ars)} al MEP de $ ${n(q.mep)}`;
+  $('k').innerHTML=[[u(q.dep),'Aportes'],[u(q.ret),'Retiros'],[(q.gan>0?'+':'')+u(q.gan),'Ganancia en dólares'],[net>0?'≈ '+(q.gan/net*100).toFixed(1).replace('.',',').replace('-','−')+'%':'—','Ganancia sobre lo puesto neto']].map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('');
+  let r=D.E;
+  if(per){const i=r.filter(x=>x[0]<q.desde).at(-1),b=i?i[2]:0;r=[[q.desde,q.v0,q.v0],...r.filter(x=>x[0]>q.desde).map(x=>[x[0],x[1],x[2]-b+q.v0])]}
+  linea($('c1'),r,['Valor','Aportes netos']);$('nota').textContent=q.nota;
+  const Q=r.filter((x,i)=>i===r.length-1||x[0].slice(0,7)!==r[i+1][0].slice(0,7)&&+x[0].slice(5,7)%3===0);
+  $('t1').innerHTML='<tr><th>Fecha</th><th>Valor</th><th>Aportes netos</th></tr>'+Q.map(x=>`<tr><td>${fd(x[0])}</td><td>${n(x[1])}</td><td>${n(x[2])}</td></tr>`).join('');
+  barras($('bm'),[['Tu cuenta',q.v,'s1'],['Dólares quietos',net,'rest'],['SPY',q.spy,'rest'],['Nvidia',q.nvda,'rest']]);
+  const tt=D.T.reduce((s,t)=>s+t.usd,0),fu=D.T.filter(t=>t.clase==='Fondo'&&t.mon==='USD').reduce((s,t)=>s+t.usd,0);
+  $('mm').textContent=fu>tt*.1?`El ${Math.round(fu/tt*100)}% de la cuenta es un fondo en dólares, así que no busca lo mismo que SPY.`:'';
+  const g=D.T.filter(t=>t.usd>=tt*.02),c=D.T.filter(t=>t.usd<tt*.02);
+  barras($('comp'),[...g.map(t=>[t.clase==='Fondo'?t.nom:t.a,t.usd,'s1']),...(c.length?[[c.map(t=>t.a).join(', '),c.reduce((s,t)=>s+t.usd,0),'s1']]:[])]);
+  $('t2').innerHTML='<tr><th>Activo</th><th>Cantidad</th><th>Precio</th><th>USD</th></tr>'+D.T.map(t=>`<tr><td>${esc(t.a)}</td><td>${t.q.toLocaleString('es-AR',{maximumFractionDigits:0})}</td><td>${t.mon==='USD'?'USD':'$'} ${t.px.toLocaleString('es-AR',{maximumFractionDigits:3})}</td><td>${n(t.usd)}</td></tr>`).join('');
+  sim();
+}
+function iniSim(){let g=null;try{g=JSON.parse(localStorage.getItem('inv_sim'))}catch(e){}const y=+D.P[0].hasta.slice(0,4);const v=g||{m:30000,d:(y+4)+'-12',a:480,r:4};for(const i of 'mdar')$(i).value=v[i];$('simS').textContent=g?'Tus valores quedan guardados en este dispositivo.':'Valores de ejemplo: cambialos por los tuyos y quedan guardados en este dispositivo.'}
+function sim(){
+  const h=D.P[0].hasta,v0=D.P[0].v,m=+$('m').value,a=+$('a').value,ra=+$('r').value/100,y0=+h.slice(0,4),m0=+h.slice(5,7),[y,mo]=($('d').value||'0-0').split('-').map(Number),N=(y-y0)*12+mo-m0;
+  $('c2').innerHTML='';if(!(N>0)||N>720||!(ra>-1)){$('sim').textContent=N>720?'Elegí una fecha más cercana.':'Elegí una fecha futura.';return}
+  const r=Math.pow(1+ra,1/12)-1;let v=v0,hit=v>=m?h:null;const rows=[[h,v,m]];
+  for(let i=1;i<=Math.max(N,720);i++){v=v*(1+r)+a;const t=m0-1+i,d=`${y0+Math.floor(t/12)}-${p2(t%12+1)}-01`;if(i<=N)rows.push([d,Math.max(0,v),m]);if(!hit&&v>=m)hit=d}
+  const g=Math.pow(1+r,N),need=(m-v0*g)/(r?(g-1)/r:N);
+  $('sim').innerHTML=`A esa fecha tendrías <b>${u(rows.at(-1)[1])}</b>. `+(hit===h?'Ya llegaste a la meta.':(hit?`Llegarías a la meta en <b>${M[+hit.slice(5,7)-1]} ${hit.slice(0,4)}</b>. `:'Con esos valores no llegás a la meta. ')+(need>0?`Para llegar justo a tiempo hacen falta <b>${u(need)} por mes</b>.`:'Llegás a tiempo aun sin aportar más.'));
+  linea($('c2'),rows,['Proyección','Meta']);
+}
+$('seg').onclick=e=>{const i=e.target.dataset.i;if(i!=null){per=+i;pinta()}};
+for(const i of 'mdar')$(i).oninput=()=>{try{localStorage.setItem('inv_sim',JSON.stringify(Object.fromEntries([...'mdar'].map(k=>[k,$(k).value]))))}catch(e){}sim()};
+$('fk').onsubmit=e=>{e.preventDefault();const c=$('clave').value.trim();if(!c)return;try{localStorage.setItem(TOK_KEYS[0],JSON.stringify(c))}catch(x){}leer()};
+$('otra').onclick=leer;
+let an=innerWidth;addEventListener('resize',()=>{if(D&&innerWidth!==an){an=innerWidth;pinta()}});
+leer();
+</script></body></html>
